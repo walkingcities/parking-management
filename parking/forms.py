@@ -34,6 +34,7 @@ class Signup(forms.Form):
     )
     email = email_field()
     password = forms.CharField(
+        strip=False,
         max_length=256,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
         help_text="Use at least 12 characters and a unique password.",
@@ -70,7 +71,9 @@ class Claim(Signup):
 class SignIn(forms.Form):
     email = email_field()
     password = forms.CharField(
-        max_length=256, widget=forms.PasswordInput(attrs={"autocomplete": "current-password"})
+        strip=False,
+        max_length=256,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
     )
     otp = forms.CharField(
         label="Authenticator code",

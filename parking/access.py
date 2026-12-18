@@ -40,14 +40,18 @@ def staff(view):
     return wrapped
 
 
-def scoped(*roles):
+def scoped(*roles, demo_guest=False):
     def decorator(view):
         @wraps(view)
         def wrapped(request, slug, *args, **kwargs):
             site = get_object_or_404(sites(), slug=slug)
-            if site.demo_until and (
-                not request.user.is_authenticated
-                or not site.memberships.filter(user=request.user).exists()
+            if (
+                site.demo_until
+                and not (demo_guest and not roles)
+                and (
+                    not request.user.is_authenticated
+                    or not site.memberships.filter(user=request.user).exists()
+                )
             ):
                 raise Http404
             request.site = site

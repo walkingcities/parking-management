@@ -25,6 +25,10 @@ def private_value(name):
     return value
 
 
+if (DATA_DIR / "parking.sqlite3").exists() and not (DATA_DIR / "app.key").is_file():
+    raise RuntimeError(
+        "Database exists without its installation key. Stop and restore a verified backup."
+    )
 SECRET_KEY = private_value("app.key")
 SETUP_CODE = os.getenv("SETUP_CODE") or private_value("setup.code")
 DEBUG = os.getenv("DEBUG") == "1"
@@ -36,7 +40,7 @@ if PUBLIC_URL and (
     or url.path
     or url.query
     or url.fragment
-    or url.username
+    or url.username is not None
 ):
     raise ValueError("PUBLIC_URL must be the origin, e.g. https://parking.example.org")
 if url.scheme == "http" and url.hostname not in ("localhost", "127.0.0.1", "[::1]"):
@@ -45,6 +49,8 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 if url.hostname:
     ALLOWED_HOSTS.append(url.hostname)
 IS_PUBLIC = url.scheme == "https"
+if IS_PUBLIC and DEBUG:
+    raise RuntimeError("Turn off DEBUG before starting an HTTPS installation.")
 ALLOW_DEMO = os.getenv("ALLOW_DEMO", "0" if IS_PUBLIC else "1") == "1"
 if IS_PUBLIC:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

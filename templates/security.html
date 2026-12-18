@@ -11,4 +11,5 @@
 <label>Authenticator code<input type="text" name="otp" autocomplete="one-time-code" maxlength="6" inputmode="numeric" required></label>
 <button>{% if image %}Enable{% else %}Disable{% endif %} two-step sign-in</button>
 </form>
+<p class="hint">Sign-in changes sign out your other devices. Lost your authenticator? Ask your installation operator to verify your identity and restore access.</p>
 {% endblock %}

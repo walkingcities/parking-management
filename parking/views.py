@@ -5,7 +5,7 @@ from hmac import compare_digest
 import pyotp
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.db import connection, transaction
@@ -19,7 +19,7 @@ from django.views.decorators.http import require_POST
 from .access import remote, sites, staff, store_cards
 from .forms import Claim, SignIn
 from .models import Check, Incident, Membership, Permit, Property, StaffProfile
-from .services import add_homes, limited, log, qr, save_zones
+from .services import add_homes, limited, log, qr, refund_attempt, save_zones
 
 
 def csrf_error(request, reason=""):
@@ -64,7 +64,7 @@ def create_user(data, operator=False):
 def claim(request):
     if claimed():
         return redirect("login")
-    form = Claim(request.POST or None)
+    form = Claim(request.POST if request.method == "POST" else None)
     if request.method == "POST":
         if limited("setup", remote(request), 10):
             form.add_error(None, "Too many tries. Wait ten minutes and try again.")
@@ -122,6 +122,8 @@ def signin(request):
         else:
             user = authenticate(request, username=email, password=data["password"])
             if user and hasattr(user, "parking") and correct_otp(user.parking, data["otp"]):
+                refund_attempt("login", email)
+                refund_attempt("login-network", remote(request))
                 login(request, user)
                 dest = request.GET.get("next", "")
                 return redirect(
@@ -166,6 +168,19 @@ def console(request):
     return render(request, "console.html", {"memberships": memberships})
 
 
+@transaction.atomic
+def refresh_signin(request, password, profile, action):
+    # A fresh password hash invalidates other sessions using Django's standard session check.
+    profile.save(update_fields=["totp_secret", "last_otp_step"])
+    user = request.user
+    user.set_password(password)
+    user.save(update_fields=["password"])
+    update_session_auth_hash(request, user)
+    request.session.pop("newotp", None)
+    for membership in user.memberships.select_related("site"):
+        log(membership.site, user, action)
+
+
 @staff
 @sensitive_post_parameters()
 def security(request):
@@ -179,8 +194,11 @@ def security(request):
         request.session["newotp"] = key
     if request.method == "POST":
         otp = request.POST.get("otp", "").strip()
-        if limited("security", user.username) or not user.check_password(
-            request.POST.get("password", "")
+        password = request.POST.get("password", "")
+        if (
+            limited("security", user.username)
+            or len(password) > 256
+            or not user.check_password(password)
         ):
             messages.error(
                 request, "Check your password or wait ten minutes if you’ve tried too often."
@@ -188,8 +206,10 @@ def security(request):
         elif profile.totp_secret and correct_otp(profile, otp):
             profile.totp_secret = ""
             profile.last_otp_step = -1
-            profile.save()
-            messages.success(request, "Two-step sign-in is off.")
+            refresh_signin(request, password, profile, "Two-step disabled")
+            messages.success(
+                request, "Two-step sign-in is off. Other sessions have been signed out."
+            )
             return redirect("console")
         elif (
             key
@@ -199,10 +219,12 @@ def security(request):
             and pyotp.TOTP(key).verify(otp)
         ):
             profile.totp_secret = key
-            profile.save()
+            profile.last_otp_step = int(timezone.now().timestamp()) // 30
+            refresh_signin(request, password, profile, "Two-step enabled")
             request.session.pop("newotp", None)
             messages.success(
-                request, "Two-step sign-in enabled. Use your authenticator each time you sign in."
+                request,
+                "Two-step sign-in enabled. Other sessions have been signed out. Wait for a fresh code to sign in again.",
             )
             return redirect("console")
         else:

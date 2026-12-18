@@ -1,3 +1,4 @@
+import uuid
 from datetime import timedelta
 
 from django.contrib import messages
@@ -30,22 +31,26 @@ def patrol(request, slug):
         if search.is_valid():
             result = lookup(site, **search.cleaned_data)
             ticket = signing.dumps(
-                [site.pk, request.user.pk, result["plate"], result["region"]], salt="patrol"
+                [site.pk, request.user.pk, result["plate"], result["region"], str(uuid.uuid4())],
+                salt="patrol",
             )
     elif mode in ("log", "incident", "empty"):
         data = request.POST.copy()
         if mode != "empty":
             ticket = data.get("ticket")
             try:
-                a, b, plate, region = signing.loads(ticket or "", salt="patrol", max_age=300)
+                a, b, plate, region, request_id = signing.loads(
+                    ticket or "", salt="patrol", max_age=300
+                )
                 if (a, b) != (site.pk, request.user.pk):
                     raise signing.BadSignature
-            except signing.BadSignature:
+            except (signing.BadSignature, ValueError):
                 messages.error(
                     request, "This result expired. Check the plate again before recording."
                 )
                 return redirect("patrol", slug)
             data["plate"], data["region"] = plate, region
+            data["request_id"] = request_id
             result = lookup(site, plate, region)
         submitted = CheckForm(data, request.FILES, site=site, mode=mode)
         if submitted.is_valid():

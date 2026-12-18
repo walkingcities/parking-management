@@ -12,7 +12,17 @@ from django.views.decorators.http import require_POST
 from .access import allow_household, origin, remote, resident_home, scoped
 from .forms import PermitForm
 from .models import GuestLink
-from .services import active, digest, home_hash, limited, log, qr, register, unexpired
+from .services import (
+    active,
+    digest,
+    home_hash,
+    limited,
+    log,
+    qr,
+    refund_attempt,
+    register,
+    unexpired,
+)
 
 
 @scoped()
@@ -21,13 +31,15 @@ def resident(request, slug):
     site = request.site
     home = resident_home(request)
     if request.method == "POST":
-        if limited("household", f"{site.pk}:{remote(request)}", 40, 5):
+        bucket = f"{site.pk}:{remote(request)}"
+        if limited("household", bucket, 40, 5):
             messages.error(request, "Please wait five minutes before trying another code.")
         else:
             home = site.homes.filter(
                 digest=home_hash(request.POST.get("code", "")[:64]), suspended=False
             ).first()
             if home:
+                refund_attempt("household", bucket)
                 allow_household(request, home)
                 return redirect("resident", slug)
             messages.error(
@@ -182,7 +194,7 @@ def revoke_guest(request, slug, pk):
     return redirect("resident", slug)
 
 
-@scoped()
+@scoped(demo_guest=True)
 def redeem(request, slug, token):
     invite = (
         GuestLink.objects.select_related("home")
@@ -200,7 +212,7 @@ def redeem(request, slug, token):
     return booking(request, invite.home, invite=invite)
 
 
-@scoped()
+@scoped(demo_guest=True)
 def receipt(request, slug):
     permit = get_object_or_404(unexpired(request.site), pk=request.session.get("receipt"))
     return render(

@@ -40,7 +40,7 @@
 <a href="{% url 'kit' site.slug %}" {% if route == 'kit' %}aria-current="page"{% endif %}>Launch kit</a>{% endif %}
 </div></nav>{% endif %}
 </header>
-{% if is_demo %}<div class="demo noprint">Private demo · Fictional data expires in two hours. <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text">Exit demo</button></form></div>{% endif %}
+{% if is_demo %}<div class="demo noprint">Private demo · Fictional data expires in two hours. {% if request.user.parking.demo_until %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text">Exit demo</button></form>{% endif %}</div>{% endif %}
 <div id="offline" role="alert" class="offline" hidden>Connection lost. Permit status is unverified. Reconnect and refresh before taking action.</div>
 <main id="main" class="container {% block width %}{% endblock %}">
 {% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}

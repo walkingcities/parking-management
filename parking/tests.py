@@ -134,10 +134,19 @@ class FirstRun(TestCase):
         self.claim()
         key = self.client.get(reverse("security")).context["key"]
         otp = pyotp.TOTP(key)
-        self.client.post(reverse("security"), {"otp": otp.now(), "password": PASSWORD})
+        other = Client()
+        other.force_login(User.objects.get())
+        setup_code = otp.now()
+        self.client.post(reverse("security"), {"otp": setup_code, "password": PASSWORD})
+        self.assertEqual(other.get(reverse("security")).status_code, 302)
+        self.assertEqual(self.client.get(reverse("security")).status_code, 200)
         self.client.logout()
         data = {"password": PASSWORD, "email": "manager@example.org"}
         self.assertContains(self.client.post(reverse("login"), data), "Check your email")
+        data["otp"] = setup_code
+        self.assertEqual(self.client.post(reverse("login"), data).status_code, 200)
+        # Simulate the next authenticator window without slowing the test suite.
+        StaffProfile.objects.update(last_otp_step=-1)
         data["otp"] = otp.now()
         self.assertEqual(self.client.post(reverse("login"), data).status_code, 302)
         self.client.logout()
@@ -160,7 +169,17 @@ class FirstRun(TestCase):
             "incidents",
         ]:
             self.assertEqual(self.client.get(reverse(route, args=[demo.slug])).status_code, 200)
-        self.assertEqual(Client().get(reverse("resident", args=[demo.slug])).status_code, 404)
+        guest = Client()
+        self.assertEqual(guest.get(reverse("resident", args=[demo.slug])).status_code, 404)
+        cards = self.client.get(reverse("kit", args=[demo.slug])).context["cards"]
+        self.client.post(reverse("resident", args=[demo.slug]), {"code": cards[0][1]})
+        result = self.client.post(
+            reverse("invite_guest", args=[demo.slug]), {"hours": 4}, follow=True
+        )
+        link = result.context["link"].split("testserver")[-1]
+        self.assertContains(guest.post(link, vehicle(), follow=True), "Permit confirmed")
+        self.assertEqual(guest.get(link).status_code, 410)
+        self.assertEqual(guest.get(reverse("resident", args=[demo.slug])).status_code, 404)
         with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(hours=3)):
             call_command("tidy")
         self.assertEqual(Property.objects.count(), 0)
@@ -334,6 +353,8 @@ class ParkingTests(TestCase):
         self.client.post(url, data)
         self.assertEqual(Check.objects.count(), 1)
         self.assertEqual(Check.objects.get().status, "valid")
+        self.client.post(url, {**data, "request_id": uuid.uuid4()})
+        self.assertEqual(Check.objects.count(), 1)
         self.client.post(url, {**data, "ticket": "invalid", "request_id": uuid.uuid4()})
         with patch("time.time", return_value=timezone.now().timestamp() + 310):
             self.client.post(url, {**data, "request_id": uuid.uuid4()})

@@ -35,5 +35,6 @@ Verify logins, household access, active and future permits, staff permissions, p
 
 - A household code can be replaced by an authorized manager. Preserve the private cards before replacing another batch.
 - An operator can reset a staff password with `docker compose exec --user 10001 parking python manage.py changepassword EMAIL` after verifying identity independently. This invalidates existing authenticated sessions on their next request. Two-step verification remains in place.
+- If the authenticator was lost, the trusted installation operator can run `docker compose exec --user 10001 parking python manage.py recover_staff EMAIL` in a private terminal. Verify the person outside this system first. Confirm the exact address and set a different password using the hidden prompts. The command signs out existing devices and records the reset for the account’s properties. Sign in and enroll a fresh authenticator immediately. This operator-only reset covers all of that person’s properties.
 - For vendor handoff, remove each departing member, cancel invitations, add named replacements and test their restricted views. Historical reports keep the recording account.
 - If a secret or backup is lost or disclosed, restrict access immediately and involve the designated security contact. Do not casually replace app.key. Household hashes depend on it.

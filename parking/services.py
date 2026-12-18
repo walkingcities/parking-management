@@ -16,6 +16,7 @@ import segno
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -56,6 +57,13 @@ def limited(bucket, key, maximum=10, minutes=10):
     row.attempts += 1
     row.save()
     return row.attempts > maximum
+
+
+def refund_attempt(bucket, key):
+    """Successful logins must not exhaust a shared network's failure allowance."""
+    Throttle.objects.filter(key=digest(bucket, key), attempts__gt=0).update(
+        attempts=F("attempts") - 1
+    )
 
 
 def normalize(value):
@@ -170,6 +178,11 @@ def register(
             and prior.plate == data["plate"]
             and prior.region == data["region"]
             and not invite
+            and not prior.ended
+            and prior.end > now
+            and prior.source == source
+            and prior.end - prior.start == timedelta(hours=data["hours"])
+            and (not data.get("start") or prior.start == data["start"].astimezone(UTC))
         ):
             return prior
         raise ValidationError("This form was already submitted. Refresh and check your permits.")
@@ -186,7 +199,11 @@ def register(
         allowed = min(invite.hours, site.guest_hours, allowed)
     if not 1 <= hours <= allowed:
         raise ValidationError(f"Choose a stay of 1 to {allowed} hours.")
-    if start < now - timedelta(minutes=1) or start > now + timedelta(days=365):
+    if (
+        start.year not in (now.year - 1, now.year, now.year + 1)
+        or start < now - timedelta(minutes=1)
+        or start > now + timedelta(days=365)
+    ):
         raise ValidationError("Choose a start time within the next year.")
     start = max(start, now).astimezone(UTC)
     end = start + timedelta(hours=hours)
