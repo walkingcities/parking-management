@@ -96,6 +96,56 @@ class FirstRun(TestCase):
             },
         )
 
+    def test_practice_settings_prefill_without_bypassing_review(self):
+        self.claim()
+        url = reverse("demo_settings")
+        plan = dict(
+            format="walkingcities-1",
+            kind="other",
+            homes=5,
+            capacity=3,
+            hours=72,
+            zones=["Visitor lot", "North row"],
+        )
+
+        def send(body):
+            return self.client.post(
+                url, {"settings": SimpleUploadedFile("parking-settings.json", body)}, follow=True
+            )
+
+        self.assertContains(send(json.dumps(plan).encode()), "Demo settings loaded")
+        draft = self.client.session["draft"]
+        self.assertRedirects(self.client.get("/setup/2/"), "/setup/1/")
+        for invalid in [b"[]", b"{", b"[" * 4100, b"null", b"\xff"] + [
+            json.dumps({**plan, **bad}).encode()
+            for bad in [
+                {"homes": 2501},
+                {"capacity": True},
+                {"hours": 0},
+                {"kind": []},
+                {"zones": [{}]},
+                {"zones": ["North row"] * 2},
+                {"zones": ["Secret"]},
+                {"format": "invalid"},
+                {"roster": []},
+            ]
+        ]:
+            self.assertContains(send(invalid), "Couldn’t read")
+            self.assertEqual(self.client.session["draft"], draft)
+        self.client.post("/setup/1/", {**PROFILE, "kind": "other"})
+        initial = self.client.get("/setup/2/").context["form"].initial
+        self.assertEqual(initial["areas"], "Visitor lot\nNorth row")
+        self.assertEqual(
+            (initial["capacity"], initial["guest_hours"], initial["max_hours"]), (3, 72, 72)
+        )
+        page = self.client.post("/setup/2/", {**POLICY, **initial}, follow=True)
+        self.assertContains(page, "Home 105")
+        self.assertNotContains(page, "Home 106")
+        self.assertRedirects(self.client.get("/setup/4/"), "/setup/3/")
+        self.assertFalse(Property.objects.exists())
+        self.client.force_login(account("worker@example.org"))
+        self.assertEqual(self.client.post(url).status_code, 403)
+
     def test_setup_wizard_import_and_kit(self):
         self.assertContains(self.client.get("/"), "Set up a property")
         self.assertRedirects(self.claim(), "/setup/1/")

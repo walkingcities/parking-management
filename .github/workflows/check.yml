@@ -13,6 +13,15 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.13"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+      - name: Build and test the browser demo
+        working-directory: demo
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run build
       - run: uv sync --locked
       - run: uv run ruff check && uv run ruff format --check
       - run: uv run python manage.py makemigrations --check --dry-run

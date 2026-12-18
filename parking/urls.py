@@ -15,6 +15,7 @@ urlpatterns = [
     path("staff/", views.console, name="console"),
     path("staff/join/<str:token>/", team.join, name="join"),
     path("setup/<int:step>/", onboarding.setup, name="setup"),
+    path("setup/demo-settings/", onboarding.demo_settings, name="demo_settings"),
     path("setup/sample.csv", onboarding.sample_csv, name="sample_csv"),
     path(prefix, residents.resident, name="resident"),
     path(prefix + "leave/", residents.leave, name="leave"),

@@ -4,6 +4,15 @@
 {% block content %}
 <div class="steps" aria-label="Setup progress">
 <span class="current">1 · Property</span><span {% if step > 1 %}class="current"{% endif %}>2 · Rules</span><span {% if step > 2 %}class="current"{% endif %}>3 · Homes</span><span {% if step > 3 %}class="current"{% endif %}>4 · Review</span></div>
+{% if step == 1 %}
+<details class="subpanel"><summary>Use demo settings</summary>
+<form method="post" action="{% url 'demo_settings' %}" class="stack" enctype="multipart/form-data">{% csrf_token %}
+<p>Load the file from the demo to start with its property type, rules, sample areas and numbered homes. This replaces your unfinished setup. Existing properties are unchanged.</p>
+<label>Saved settings<input type="file" name="settings" accept=".json,application/json" required></label>
+<button>Load settings</button>
+</form></details>
+{% if draft.demo_kind %}<p>Changing property type resets the suggested parking rules.</p>{% endif %}
+{% endif %}
 <form method="post" class="panel stack" enctype="multipart/form-data">{% csrf_token %}
 {% if step == 1 %}
 <h1>Tell us about your property</h1>
@@ -26,6 +35,7 @@
 {% include 'parts/policy.html' with policy=form %}
 {% elif step == 3 %}
 <h1>Add your households</h1>
+{% if draft.demo_homes and not roster %}<p><strong>Check the {{ draft.demo_homes }} sample home labels.</strong> Edit the list to match your homes, or clear it before uploading your own CSV.</p>{% endif %}
 {% include 'parts/roster_form.html' %}
 {% else %}
 <h1>Ready to open {{ draft.profile.name }}?</h1>

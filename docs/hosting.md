@@ -2,15 +2,22 @@
 
 Use an account the community controls, with two trusted people able to recover it. Do not put actual household lists, evidence, keys or exports in a public repository.
 
+## Try the setup first
+
+Open the [practice demo](https://walkingcities.github.io/parking-management/) on any recent phone or computer. Choose **Set up**, select a property type, adjust sample rules, and review. Expand **Ready to set up the full app?** and click **Save settings** to keep a small file called `parking-settings.json`. Leave that file as downloaded. Starting a demo creates no hosting account and issues no real permits.
+
 ## Guided hosting on Render
+
+This route uses a browser throughout. You will need the community’s hosting account, a password manager, a public help contact and the approved parking rules. The manager can enter homes directly or upload a CSV. Hosting and backups still need an owner.
 
 [Open the deployment form](https://render.com/deploy?repo=https://github.com/walkingcities/parking-management) to review the blueprint before buying anything. This path requires a Render account and paid resources. The [blueprint](../render.yaml) requests one 512 MB web service and a 5 GB [persistent disk](https://render.com/docs/disks). At the [published rates](https://render.com/pricing) checked in December 2026, the example is $7 plus $1.25 for disk, or **about $8.25/month ($99/year)** before any workspace charges, traffic, domain, independent backups, support or taxes. Check the actual plan and price in your account. The free web tier lacks the required persistent disk.
 
 1. Sign in on the hosting provider. Choose a region and workspace allowed by your property’s data policy. Check the price and disk before approving.
 2. When prompted for **SETUP_CODE**, generate a long, unique random value in your password manager (at least 24 characters recommended). Save it there. This unlocks the first manager account. Never share it with residents.
 3. After deployment, open the HTTPS address from the hosting dashboard. Click **Set up a property** and enter your code. Create a manager account using a different password. Subsequent visitors cannot claim the installation.
-4. Confirm the property’s time zone and contact. Follow the [manager guide](guide.md). Test on a phone before printing. If you add a custom domain, point **PUBLIC_URL** to the new HTTPS origin, redeploy and reprint the signs. The default uses Render’s [external URL](https://render.com/docs/environment-variables).
-5. Choose **Two-step sign-in** from the account menu and invite a backup manager. Keep operator recovery separate. Test backup and restore before processing live data.
+4. On the first property screen, optionally open **Use demo settings**, choose the saved file and click **Load settings** before typing. Available on the current main branch, after the v0.1.0 ZIP. This replaces an unfinished draft. Check the proposed areas and guest invitation limit. Set the maximum for regular permits separately. Replace the sample home labels with your own or clear them before uploading a CSV. No practice activity transfers.
+5. Confirm the property’s time zone and contact. Follow the [manager guide](guide.md). Test on a phone before printing. If you add a custom domain, point **PUBLIC_URL** to the new HTTPS origin, redeploy and reprint the signs. The default uses Render’s [external URL](https://render.com/docs/environment-variables).
+6. Choose **Two-step sign-in** from the account menu and invite a backup manager. Keep operator recovery separate. Test backup and restore before processing live data.
 
 New upstream commits do not automatically deploy. Review changes, back up, and deploy an approved revision. Keep a single instance. The disk must stay mounted at `/var/lib/parking` through restarts and releases. Stop if a previously configured service offers to create the first manager again. Reconnect the original disk first.
 

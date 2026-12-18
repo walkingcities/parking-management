@@ -89,6 +89,17 @@ def run(server, code):
         fill("password", secrets.token_urlsafe(32))
         press("Continue")
         title("Tell us")
+        page.get_by_text("Use demo settings").click()
+        page.set_input_files(
+            'input[name="settings"]',
+            {
+                "name": "parking-settings.json",
+                "mimeType": "application/json",
+                "buffer": b'{"format":"walkingcities-1","kind":"hoa","homes":5,"capacity":1,"hours":23,"zones":["Visitor lot"]}',
+            },
+        )
+        press("Load settings")
+        expect(page.get_by_text("Demo settings loaded.", exact=False)).to_be_visible()
         page.get_by_text("Homeowners association", exact=False).first.click()
         fill("name", "Juniper Walk")
         page.select_option("#id_tz", "America/New_York")
@@ -99,11 +110,17 @@ def run(server, code):
         fill("map_url", "https://example.org/parking")
         press("Continue")
         title("Set the parking rules")
+        expect(page.locator("#id_guest_hours")).to_have_value("23")
+        expect(page.locator("#id_areas")).to_have_value("Visitor lot")
         fill("areas", "West garden\nVisitor court, 8")
         for checkbox in page.locator("input[name=patrol_days]").all():
             checkbox.check()
         press("Continue")
         title("Add your households")
+        expect(page.locator("#id_labels")).to_have_value(
+            "\n".join(f"Home {i}" for i in range(101, 106))
+        )
+        fill("labels", "")
         page.set_input_files(
             "#id_upload",
             {

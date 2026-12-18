@@ -4,6 +4,10 @@
 
 **Self-hosted parking for HOAs, condos, apartments and their patrol partners.** A household can share a permit, an officer can check a plate on a phone, and a board can see where agents logged visits. A property controls its own records, even when its contractor changes. Download a private handoff ZIP with optional verified evidence photos.
 
+**[Try the live parking demo](https://walkingcities.github.io/parking-management/)** · [Three-minute board and patrol walkthrough](demo/README.md) · [Set up online without a terminal](docs/hosting.md)
+
+Use the demo on a phone with no account or installation. Register **GUEST7**, verify it in Patrol, and review the visit on the Board. A snapshot shares a separate two-hour practice copy. Use fictional data only.
+
 **[Download the illustrated guide and cost calculator](https://github.com/walkingcities/parking-management/releases/download/v0.1.0/Parking-Guide.html)** · [Get the app](https://github.com/walkingcities/parking-management/releases/download/v0.1.0/Walking-Cities-Parking.zip) · [Pilot release notes and checksums](https://github.com/walkingcities/parking-management/releases/tag/v0.1.0)
 
 ![A fictional property with its permits, patrol checks, review queue and coverage](docs/screens/dashboard.png)
