@@ -18,7 +18,7 @@ The configuration has been checked against Render’s [published schema](https:/
 
 ## Run it yourself
 
-Use a supported Docker installation with Compose v2. Download and unzip the source or clone the project. Run `./start` privately. It starts one container on loopback and displays the initial setup code only before the first manager exists. To select another local port, run `PARKING_PORT=8181 ./start`.
+Use a supported Docker installation with Compose v2. Download and unzip the source or clone the project. Open **Start Parking.command** on Mac or **Start Parking.cmd** on Windows. On Linux or in a macOS terminal, run `./start` privately. It starts one container on loopback and displays the initial setup code only before the first manager exists. This launches the same Compose project named `walkingcities-parking` each time, even after downloading a newer release. For an independent test installation set a different `COMPOSE_PROJECT_NAME` and an unused port. To select another local port, run `PARKING_PORT=8181 ./start`.
 
 For production, configure an HTTPS reverse proxy on the same host, then set `PUBLIC_URL=https://parking.example.org` in a local, private `.env` file. Replace the example with your real domain. Preserve the host, strip untrusted forwarding headers, set X-Forwarded-Proto to https, cap uploads at 10 MB and keep the backend reachable only through your proxy. Set access logs to omit sensitive paths, query strings, credentials and request bodies. Forward only the intended domain. Use a persistent, encrypted local disk. Use HTTPS before sharing links.
 

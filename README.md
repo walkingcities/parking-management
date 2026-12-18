@@ -11,7 +11,7 @@
 | What you want | First step |
 |---|---|
 | See the resident, manager and patrol experience | [Follow the illustrated tour](docs/guide.md) |
-| Run the actual demo locally | Download the [ZIP](https://github.com/walkingcities/parking-management/archive/refs/heads/main.zip), open Docker Desktop, unzip, and run `./start` in the project folder. Select **Try a demo**. |
+| Run the actual demo locally | Download the [ZIP](https://github.com/walkingcities/parking-management/archive/refs/heads/main.zip), unzip it and start Docker Desktop. Open **Start Parking.command** on Mac, **Start Parking.cmd** on Windows, or run `./start` on Linux. Select **Try a demo**. |
 | Put an installation online | [Read the hosting guide](docs/hosting.md) first. The hosted option uses a paid service and persistent disk. |
 | Prepare a pilot | [Manager’s launch checklist](docs/guide.md#before-launch) · [Operations](docs/operations.md) · [Security](SECURITY.md) |
 
@@ -33,7 +33,9 @@
 
 ## Local install
 
-With Docker and Compose v2 running, one command starts a fresh checkout.
+Have [Docker Desktop](https://www.docker.com/products/docker-desktop/) or Docker Engine with Compose v2 running first. On a Mac or Windows PC use the matching **Start Parking** file above. Keep the startup window private. If a system policy blocks a launcher, review the source and follow the command-line instructions for your platform. Do not disable operating system protections.
+
+On macOS or Linux, open a terminal in the unzipped folder and run
 
 ```sh
 ./start
@@ -41,7 +43,7 @@ With Docker and Compose v2 running, one command starts a fresh checkout.
 
 Open [localhost:8000](http://localhost:8000). Keep the setup code in your private terminal. The sample community is isolated from real properties. On Windows PowerShell use `docker compose up -d --build --wait`, then `docker compose exec -T --user 10001 parking python manage.py show_setup`.
 
-A local address works on that computer only. For phone access, use an HTTPS deployment and print fresh links. Stop with `docker compose stop`. Data is in the Compose project's `records` volume. **Keep that volume and an encrypted off-host backup.**
+A local address works on that computer only. For phone access, use an HTTPS deployment and print fresh links. Stop with `docker compose stop`. The default Compose project `walkingcities-parking` keeps its `records` volume across downloads. **Keep that volume and an encrypted off-host backup.**
 
 ## Design and scope
 

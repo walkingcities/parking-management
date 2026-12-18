@@ -1,3 +1,4 @@
+name: walkingcities-parking
 services:
   parking:
     build: .
