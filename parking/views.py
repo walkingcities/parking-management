@@ -96,19 +96,27 @@ def claim(request):
     )
 
 
+def verified_step(secret, value):
+    """Use one instant to validate and consume a time-based code, including at rollover."""
+    now = timezone.now()
+    totp = pyotp.TOTP(secret)
+    if len(value) == 6 and value.isascii() and value.isdigit() and totp.verify(value, for_time=now):
+        return totp.timecode(now)
+    return None
+
+
 def correct_otp(profile, value):
     if not profile.totp_secret:
         return True
-    step = int(timezone.now().timestamp()) // 30
-    totp = pyotp.TOTP(profile.totp_secret)
-    if value.isascii() and value.isdigit() and totp.verify(value):
-        return (
-            StaffProfile.objects.filter(pk=profile.pk, last_otp_step__lt=step).update(
-                last_otp_step=step
-            )
-            == 1
-        )
-    return False
+    step = verified_step(profile.totp_secret, value)
+    if step is None:
+        return False
+    return (
+        StaffProfile.objects.filter(
+            pk=profile.pk, totp_secret=profile.totp_secret, last_otp_step__lt=step
+        ).update(last_otp_step=step)
+        == 1
+    )
 
 
 @sensitive_post_parameters()
@@ -211,15 +219,9 @@ def security(request):
                 request, "Two-step sign-in is off. Other sessions have been signed out."
             )
             return redirect("console")
-        elif (
-            key
-            and not profile.totp_secret
-            and otp.isascii()
-            and otp.isdigit()
-            and pyotp.TOTP(key).verify(otp)
-        ):
+        elif key and not profile.totp_secret and (step := verified_step(key, otp)) is not None:
             profile.totp_secret = key
-            profile.last_otp_step = int(timezone.now().timestamp()) // 30
+            profile.last_otp_step = step
             refresh_signin(request, password, profile, "Two-step enabled")
             request.session.pop("newotp", None)
             messages.success(

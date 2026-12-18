@@ -131,13 +131,15 @@ class FirstRun(TestCase):
         self.assertRedirects(Client().get("/start/"), reverse("login"))
         self.assertEqual(User.objects.count(), 1)
 
-    def test_two_step_and_replay(self):
+    @patch("django.utils.timezone.now")
+    def test_two_step_and_replay(self, clock):
+        clock.return_value = datetime(2026, 4, 1, 10, 0, 29, 999999, tzinfo=UTC)
         self.claim()
         key = self.client.get(reverse("security")).context["key"]
         otp = pyotp.TOTP(key)
         other = Client()
         other.force_login(User.objects.get())
-        setup_code = otp.now()
+        setup_code = otp.at(clock.return_value)
         self.client.post(reverse("security"), {"otp": setup_code, "password": PASSWORD})
         self.assertEqual(other.get(reverse("security")).status_code, 302)
         self.assertEqual(self.client.get(reverse("security")).status_code, 200)
@@ -146,9 +148,8 @@ class FirstRun(TestCase):
         self.assertContains(self.client.post(reverse("login"), data), "Check your email")
         data["otp"] = setup_code
         self.assertEqual(self.client.post(reverse("login"), data).status_code, 200)
-        # Simulate the next authenticator window without slowing the test suite.
-        StaffProfile.objects.update(last_otp_step=-1)
-        data["otp"] = otp.now()
+        clock.return_value += timedelta(microseconds=1)
+        data["otp"] = otp.at(clock.return_value)
         self.assertEqual(self.client.post(reverse("login"), data).status_code, 302)
         self.client.logout()
         self.assertEqual(self.client.post(reverse("login"), data).status_code, 200)
