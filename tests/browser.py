@@ -10,6 +10,7 @@ import time
 import urllib.request
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from zipfile import ZipFile
 
 from accessibility import audit, finish_checks
 from playwright.sync_api import expect, sync_playwright
@@ -187,6 +188,16 @@ def run(server, code):
         expect(page.get_by_text("Vehicle checks", exact=True)).to_be_visible()
         expect(page.get_by_text("No full scheduled patrol days", exact=False)).to_be_visible()
         capture(page, "report.png")
+        page.get_by_text("Download a property archive").click()
+        page.get_by_label("Include private evidence photos").check()
+        page.get_by_label("I will keep this unencrypted").check()
+        with page.expect_download() as downloaded:
+            press("Download private ZIP")
+        with ZipFile(downloaded.value.path()) as archive:
+            assert archive.testzip() is None
+            assert len([n for n in archive.namelist() if n.endswith(".jpg")]) == 1
+            assert b"JUN123" in archive.read("permits.csv")
+            assert home_code.encode() not in archive.read("homes.csv")
         page.get_by_role("link", name="Review day").first.click()
         title("Review a patrol day")
         page.locator("#id_outcome").select_option("checked")

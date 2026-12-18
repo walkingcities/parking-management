@@ -23,9 +23,13 @@ npm ci --prefix tests --ignore-scripts --no-audit --no-fund
 export AXE_SCRIPT=tests/node_modules/axe-core/axe.min.js
 uv run python tests/browser.py
 uv run python tests/tour.py
+docker compose up -d --wait --build
+uv run python tests/deployment.py
 ```
 
 If Chrome is already installed, use `CHROME_CHANNEL=chrome uv run python tests/browser.py`. The browser suite launches a disposable loopback server and creates a fresh database. Set TEST_ARTIFACTS to an existing private scratch directory to capture synthetic print previews and UI screenshots. Do not publish cards, codes or invitation URLs.
+
+The deployment test starts a separate container with no external network and temporary storage. It simulates a trusted proxy, verifies HTTPS handling, and confirms the first login with fictional data. It does not contact a hosting provider.
 
 Node is needed only to install the pinned axe-core accessibility test library. Without AXE_SCRIPT the browser tests still exercise the workflows. Automated checks do not replace testing with people who use assistive technology.
 

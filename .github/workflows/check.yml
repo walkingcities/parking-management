@@ -28,3 +28,4 @@ jobs:
           uv run python tests/browser.py
           uv run python tests/tour.py
       - run: docker compose up -d --wait --build && curl -fsS http://127.0.0.1:8000/healthz/
+      - run: uv run python tests/deployment.py

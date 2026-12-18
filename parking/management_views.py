@@ -11,8 +11,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .access import current_cards, origin, scoped, store_cards
+from .exports import safe_cell
 from .forms import ShiftReviewForm
-from .models import Check, Incident, Permit, ShiftReview
+from .models import Incident, ShiftReview
 from .services import (
     active,
     cases,
@@ -276,73 +277,3 @@ def shift_review(request, slug, day):
             "notes": site.shift_reviews.filter(shift_start=start).select_related("reviewer"),
         },
     )
-
-
-def safe_cell(value):
-    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
-        return "'" + value
-    return value
-
-
-@scoped("manager")
-@require_POST
-def export(request, slug, kind):
-    site = request.site
-    choices = {
-        "homes": (site.homes, ["id", "label", "suspended", "created"]),
-        "permits": (
-            Permit.objects.filter(home__site=site),
-            ["id", "home__label", "plate", "region", "start", "end", "issued", "ended", "source"],
-        ),
-        "checks": (
-            Check.objects.filter(zone__site=site),
-            [
-                "id",
-                "zone__name",
-                "plate",
-                "region",
-                "observed",
-                "agent__username",
-                "status",
-                "permit_id",
-            ],
-        ),
-        "incidents": (
-            cases(site),
-            [
-                "id",
-                "observation_id",
-                "observation__observed",
-                "observation__plate",
-                "observation__region",
-                "reason",
-                "notes",
-                "slip",
-                "delivered",
-                "image_hash",
-                "threshold",
-                "window_months",
-                "due_review",
-                "reviewed_at",
-                "reviewer__username",
-                "decision",
-                "voided",
-            ],
-        ),
-        "reviews": (
-            site.shift_reviews,
-            ["id", "shift_start", "outcome", "note", "reviewer__username", "at"],
-        ),
-        "audit": (site.events, ["id", "at", "actor", "action", "detail"]),
-    }
-    if kind not in choices:
-        raise Http404
-    queryset, fields = choices[kind]
-    response = HttpResponse(content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="{kind}.csv"'
-    output = csv.writer(response)
-    output.writerow(fields)
-    for row in queryset.values_list(*fields).iterator():
-        output.writerow([safe_cell(v) for v in row])
-    log(site, request.user, "CSV export", kind)
-    return response

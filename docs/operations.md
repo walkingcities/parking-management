@@ -2,6 +2,15 @@
 
 The property should control billing, the domain, hosting, storage and administrator recovery. Agree on who handles after-hours outages. The operator has technical access to every property on an installation. Staff access is narrower and can be revoked in the app.
 
+## Copy one property for a handoff
+
+Managers can open **Reports → Download a property archive**. Choose whether evidence photos belong in this copy. The ZIP is unencrypted and may contain sensitive identifiers, staff details and private notes. Store it on encrypted media and release only the parts needed by an authorized recipient. Use **Coverage CSV** for a board summary with no vehicle identifiers.
+
+- The archive includes settings in `manifest.json`, areas, households, permits, checks, incidents, shift reviews and an activity log. Its manifest records file hashes and row counts. Optional processed photos match the incident IDs and stored SHA-256 checksums. If a photo fails verification, the download stops.
+- Account credentials, household codes, invitations and sessions are excluded. Raw calendar data in the CSVs uses UTC. A leading apostrophe protects spreadsheet cells that could otherwise be interpreted as formulas.
+- Use a quiet period for a large export. The server needs temporary space for the archive. If your host times out on a large photo collection, export without photographs and ask the operator to preserve the full installation backup. Keep the original installation available until the recipient verifies the handoff.
+- The ZIP cannot reconstruct an installation. For a patrol change on the same service, offboard former staff in **Team**, cancel outstanding invitations and verify the new roles. Keep your historical records in place.
+
 ## Make a backup
 
 On a Compose host, run `./backup` in the project folder. It creates an online SQLite snapshot, checks integrity, validates stored photo hashes, includes the installation key and verifies the archive. It makes no changes to the live database. The backup contains all properties, credentials and private evidence. The archive itself is **unencrypted**. Use an encrypted filesystem, restrict permissions and immediately keep an encrypted copy on independent storage. Do not upload it to GitHub, email or a chat.

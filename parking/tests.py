@@ -1,9 +1,12 @@
 """End-to-end application tests using only fictional identifiers and isolated test data."""
 
+import hashlib
 import io
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import pyotp
 from django.contrib.auth.models import User
@@ -499,6 +502,53 @@ class ParkingTests(TestCase):
             self.client.post(self.url("roster"), {"save": nonce})
         self.assertEqual(self.site.homes.count(), 3)
         self.assertIn(b"'=2+2", self.client.post(self.url("export", "homes")).content)
+
+    def test_manager_handoff_and_verified_optional_photos(self):
+        self.client.force_login(self.manager)
+        self.issue()
+        image = b"illustrative-test-photo"
+        event = self.observed("OTHER", image=image)
+        add_homes(self.other, ["Other court only"], "Another manager")
+        url = self.url("handoff")
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertEqual(self.client.post(url, {}).status_code, 302)
+        for include in [False, True]:
+            response = self.client.post(url, {"confirm": "on", "photos": "on" if include else ""})
+            self.assertEqual(response["Content-Type"], "application/zip")
+            with ZipFile(io.BytesIO(b"".join(response.streaming_content))) as archive:
+                self.assertIsNone(archive.testzip())
+                manifest = json.loads(archive.read("manifest.json"))
+                self.assertEqual(manifest["files"]["homes.csv"]["records"], 2)
+                self.assertEqual(manifest["property"]["name"], self.site.name)
+                for name, meta in manifest["files"].items():
+                    data = archive.read(name)
+                    self.assertEqual(hashlib.sha256(data).hexdigest(), meta["sha256"])
+                content = b"\n".join(archive.read(n) for n in archive.namelist())
+                for secret in [
+                    self.home.digest,
+                    self.cards[0][1],
+                    self.manager.password,
+                    "Other court only",
+                ]:
+                    self.assertNotIn(secret.encode(), content)
+                self.assertIn(self.home.label.encode(), content)
+                self.assertEqual(image in content, include)
+        event.image = b"corrupted-test-image"
+        event.save(update_fields=["image"])
+        result = self.client.post(url, {"confirm": "on", "photos": "on"}, follow=True)
+        self.assertContains(result, "photo could not be verified")
+        self.assertFalse(result.streaming)
+
+    def test_only_assigned_manager_can_create_property_archive(self):
+        for user, code in [
+            (self.viewer, 403),
+            (self.agent, 403),
+            (account("stranger@example.org"), 404),
+        ]:
+            self.client.force_login(user)
+            self.assertEqual(
+                self.client.post(self.url("handoff"), {"confirm": "on"}).status_code, code
+            )
 
     def test_overnight_coverage(self):
         local = datetime(2026, 4, 7, 5, tzinfo=self.site.zoneinfo)

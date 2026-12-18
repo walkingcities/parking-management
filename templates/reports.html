@@ -30,8 +30,16 @@
 <section class="panel"><h2>Recent activity</h2>
 {% for item in events %}<div class="row"><b>{{ item.action }}</b> · {{ item.detail|truncatechars:120 }}<small>{{ item.at|when }} · {{ item.actor }}</small></div>{% empty %}<p>No recent changes.</p>{% endfor %}
 </section>
-<section class="panel"><h2>Export property data</h2><p>Full history in CSV with UTC times. Keep these files private. Photos stay in your installation and its full backup.</p>
+<section class="panel"><h2>Export property data</h2><p>Full history in CSV with UTC times. Keep these files private. Individual CSV files exclude photos.</p>
 <div class="stack">
+<details class="subpanel">
+<summary>Download a property archive</summary>
+<p>One ZIP with settings, households, permits, checks, incidents, shift reviews, areas and activity. It excludes sign-in details, access codes and invitations. It can’t restore the whole installation.</p>
+<form method="post" class="stack spaced" action="{% url 'handoff' site.slug %}">{% csrf_token %}
+<label class="checkbox"><input type="checkbox" name="photos">Include private evidence photos. Large archives may take time.</label>
+<label class="checkbox"><input type="checkbox" name="confirm" required>I will keep this unencrypted archive in protected storage.</label>
+<button>Download private ZIP</button>
+</form></details>
 <form action="{% url 'export' site.slug 'homes' %}" method="post">{% csrf_token %}<button class="text">Households ↓</button></form>
 <form action="{% url 'export' site.slug 'permits' %}" method="post">{% csrf_token %}<button class="text">Permit history ↓</button></form>
 <form action="{% url 'export' site.slug 'checks' %}" method="post">{% csrf_token %}<button class="text">Patrol checks ↓</button></form>
