@@ -1,0 +1,45 @@
+from django.urls import path
+
+from . import management_views as manager
+from . import onboarding, patrol, residents, team, views
+
+prefix = "p/<slug:slug>/"
+urlpatterns = [
+    path("", views.index, name="index"),
+    path("healthz/", views.health, name="health"),
+    path("start/", views.claim, name="claim"),
+    path("preview/", views.demo, name="demo"),
+    path("staff/login/", views.signin, name="login"),
+    path("staff/logout/", views.signout, name="logout"),
+    path("staff/security/", views.security, name="security"),
+    path("staff/", views.console, name="console"),
+    path("staff/join/<str:token>/", team.join, name="join"),
+    path("setup/<int:step>/", onboarding.setup, name="setup"),
+    path("setup/sample.csv", onboarding.sample_csv, name="sample_csv"),
+    path(prefix, residents.resident, name="resident"),
+    path(prefix + "leave/", residents.leave, name="leave"),
+    path(prefix + "new/", residents.book, name="book"),
+    path(prefix + "switch/<int:pk>/", residents.book, name="switch"),
+    path(prefix + "end/<int:pk>/", residents.end, name="end"),
+    path(prefix + "invite/", residents.invite_guest, name="invite_guest"),
+    path(prefix + "revoke/<int:pk>/", residents.revoke_guest, name="revoke_guest"),
+    path(prefix + "guest/<str:token>/", residents.redeem, name="redeem"),
+    path(prefix + "receipt/", residents.receipt, name="receipt"),
+    path(prefix + "patrol/", patrol.patrol, name="patrol"),
+    path(prefix + "manage/", manager.dashboard, name="dashboard"),
+    path(prefix + "kit/", onboarding.kit, name="kit"),
+    path(prefix + "kit/clear/", onboarding.forget, name="forget"),
+    path(prefix + "homes/", manager.homes, name="homes"),
+    path(prefix + "homes/add/", onboarding.roster, name="roster"),
+    path(prefix + "homes/<int:pk>/change/", manager.access_change, name="access_change"),
+    path(prefix + "homes/<int:pk>/issue/", residents.assist, name="assist"),
+    path(prefix + "permits/<int:pk>/end/", manager.staff_end, name="staff_end"),
+    path(prefix + "cases/", manager.incidents, name="incidents"),
+    path(prefix + "cases/<int:pk>/", manager.case_detail, name="case"),
+    path(prefix + "cases/<int:pk>/photo/", patrol.evidence, name="evidence"),
+    path(prefix + "reports/", manager.reports, name="reports"),
+    path(prefix + "exports/<str:kind>/", manager.export, name="export"),
+    path(prefix + "settings/", onboarding.settings_page, name="settings"),
+    path(prefix + "team/", team.team, name="team"),
+    path(prefix + "team/<str:kind>/<int:pk>/remove/", team.remove, name="remove"),
+]

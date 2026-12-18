@@ -1,0 +1,33 @@
+{% extends 'base.html' %}{% load parking_tags %}
+{% block title %}Incident #{{ case.pk }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'incidents' site.slug %}">← All incidents</a>
+<div class="pagehead"><div><div class="eyebrow">Case #{{ case.pk }} · {{ case.observation.observed|when }}</div>
+<h1>{{ case.observation.plate }} · {{ case.observation.region }}</h1></div>
+{% if case.voided %}<span class="pill neutral">Voided</span>{% elif case.reviewed_at %}<span class="pill">Reviewed</span>{% elif case.due_review %}<span class="pill amber">Review required</span>{% endif %}</div>
+<div class="columns">
+<div class="stack">
+<section class="panel">
+<h2>{{ case.get_reason_display }}</h2>
+<p>{{ case.observation.zone.name }} · Recorded by {{ case.observation.agent.first_name }}</p>
+<p class="pre">{{ case.notes }}</p>
+<div class="subpanel">
+<p>Permit at check · {{ case.observation.status|title }}</p>
+<p>Physical warning · {{ case.delivered|yesno:"Delivered,No delivery recorded" }} {% if case.slip %}· #{{ case.slip }}{% endif %}</p>
+<small>Review policy at observation · {{ case.threshold }} incidents in {{ case.window_months }} months</small></div>
+{% if case.image_hash %}<img class="evidence" src="{% url 'evidence' site.slug case.pk %}" alt="Evidence for case {{ case.pk }}">{% endif %}
+</section>
+<section class="panel">
+<h2>Manager review</h2>
+{% if case.reviewed_at %}<p>{{ case.reviewer.first_name }} · {{ case.reviewed_at|when }}</p><p class="pre">{{ case.decision }}</p>{% endif %}
+{% if not case.voided %}
+<p>Recheck the vehicle identity, evidence and prior warnings. A flagged case never authorizes a tow. Voiding a report removes it from future counts and preserves its history.</p>
+<form method="post" class="stack">{% csrf_token %}<label>Decision or correction<textarea rows="3" required name="decision" maxlength="1200"></textarea></label>
+<div class="actions"><button name="action" value="review">Save review</button>
+<button name="action" value="void" class="outline danger" data-ask="Void this incident and remove it from future counts?">Void incident</button></div>
+</form>{% endif %}</section></div>
+<aside class="panel"><h2>Other cases for this plate</h2>
+<p class="hint">Up to 15 recent matches, including voided records.</p>
+{% for item in history %}{% include 'parts/incident.html' %}{% empty %}<p>No other cases.</p>{% endfor %}
+</aside></div>
+{% endblock %}

@@ -1,0 +1,4 @@
+<p>Use unit names or numbers only. Leave out resident names, phone numbers and passcodes.</p>
+{% include 'parts/form.html' %}
+<a href="{% url 'sample_csv' %}">Download a sample CSV ↓</a>
+{% if not form.is_bound %}<button class="text" id="fill-example" type="button">Insert three example homes</button>{% endif %}

@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<h1>Welcome to community parking</h1><div class="panel"><h2>Parking a vehicle?</h2><p>Scan your property’s parking sign or use the web address on your household welcome card.</p><h2>On the property team?</h2><p>Use your staff account to open your properties.</p><a class="button" href="{% url 'login' %}">Staff sign in →</a></div>
+{% endblock %}

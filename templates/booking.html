@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% load parking_tags %}
+{% block title %}Register a vehicle{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+{% if assisted %}<a class="back" href="{% url 'homes' site.slug %}">← Households</a>
+{% elif not guest %}<a class="back" href="{% url 'resident' site.slug %}">← Your parking</a>{% endif %}
+<div class="eyebrow">{% if guest %}Private guest pass{% elif assisted %}Manager registration · {{ home.label }}{% else %}{{ home.label }}{% endif %}</div>
+<h1>{% if previous %}Switch vehicle{% elif guest %}Welcome, guest{% else %}Register a vehicle{% endif %}</h1>
+{% if previous %}<div class="notice warn"><strong>{{ previous.plate }} · {{ previous.region }}</strong> will lose coverage as soon as you confirm. If the new permit fails, the original stays active.</div>{% endif %}
+{% if guest %}<p>Your host has shared a one-use invitation. Register by {{ guest.expires|when }}. This link doesn’t reserve a space.</p>{% endif %}
+<form method="post" class="panel stack">{% csrf_token %}
+{{ form.non_field_errors }}{{ form.request_id }}{{ form.request_id.errors }}
+{% include 'parts/field.html' with field=form.plate %}
+{% include 'parts/field.html' with field=form.region %}
+{% if not previous %}{% include 'parts/field.html' with field=form.start %}{% endif %}
+{% include 'parts/field.html' with field=form.hours %}
+<div class="actions tight">{% for h in presets %}<button class="chip" data-hours="{{ h }}" type="button">{{ h|duration }}</button>{% endfor %}</div>
+{% include 'parts/rules.html' %}
+{% include 'parts/field.html' with field=form.confirm %}
+<button>{% if previous %}Confirm switch{% else %}Confirm permit{% endif %} →</button>
+</form>
+{% endblock %}

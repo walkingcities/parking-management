@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Get started{% endblock %}
+{% block content %}
+<div class="hero">
+<section>
+<div class="eyebrow"><span class="dot"></span> Community parking</div>
+<h1>Parking made <em>neighborly.</em></h1>
+<p class="lead">Give residents a simple way to share parking, help patrol check permits, and keep your board in the loop.</p>
+<div class="actions">
+<a class="button" href="{% url 'claim' %}">Set up a property <span>→</span></a>
+{% if allow_demo %}<form method="post" action="{% url 'demo' %}">{% csrf_token %}<button class="outline">Try a demo</button></form>{% endif %}
+</div>
+<p class="hint">{% if allow_demo %}Explore a sample community first. No account needed.{% else %}Have your private setup code and unit list ready.{% endif %}</p>
+</section>
+<div class="map" aria-hidden="true"><img src="{% static 'art/courtyard.svg' %}" alt="">
+<div class="example"><span class="stamp">✓</span><span><strong>Guest parking confirmed</strong><small>Courtyard · Until 6:00 PM</small></span></div></div>
+</div>
+<section class="features">
+<div><span>01</span><h2>Choose your rules</h2><p>Set permit limits, guest stays and parking areas for your property.</p></div>
+<div><span>02</span><h2>Welcome every home</h2><p>Paste a unit list or upload a spreadsheet. Print private access cards and QR signs.</p></div>
+<div><span>03</span><h2>Check from a phone</h2><p>Look up a plate, record a visit and review incidents together. No app to install.</p></div>
+</section>
+{% endblock %}

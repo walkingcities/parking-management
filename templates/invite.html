@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% load parking_tags %}
+{% block title %}Invite a guest{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'resident' site.slug %}">← Your parking</a>
+<h1>{% if link %}Share this invitation{% else %}Invite a guest{% endif %}</h1>
+<p>Your guest has 24 hours to register one vehicle using this private link. Your home’s limit still applies. The invitation won’t reserve a space.</p>
+{% if link %}{% include 'parts/share.html' %}
+{% else %}
+<form method="post" class="panel stack">{% csrf_token %}
+<label>Maximum stay in hours<input type="number" min="1" max="{{ site.guest_hours }}" value="{{ site.guest_hours }}" name="hours" required></label>
+<small>Up to {{ site.guest_hours|duration }}. Guests enter their own plate without your household code.</small>
+<button>Create private link →</button></form>
+{% endif %}
+{% endblock %}

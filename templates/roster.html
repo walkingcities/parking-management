@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Add households{% endblock %}
+{% block width %}medium{% endblock %}
+{% block content %}
+<a href="{% url 'homes' site.slug %}" class="back">← Households</a>
+<h1>{% if roster %}Check your import{% else %}Add households{% endif %}</h1>
+<form method="post" class="panel stack" enctype="multipart/form-data">{% csrf_token %}
+{% if roster %}{% include 'parts/roster_preview.html' %}
+<div class="actions"><a class="back" href="?edit=1">Start over</a>{% if roster.units %}<button name="save" value="{{ roster.nonce }}">Confirm import →</button>{% endif %}</div>
+{% else %}{% include 'parts/roster_form.html' %}<button>Preview import →</button>{% endif %}
+</form>
+{% endblock %}

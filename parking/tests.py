@@ -1,0 +1,442 @@
+"""End-to-end application tests using only fictional identifiers and isolated test data."""
+
+import io
+import uuid
+from datetime import UTC, datetime, timedelta
+from unittest.mock import patch
+
+import pyotp
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.test import Client, TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+from PIL import Image
+
+from .forms import PermitForm, RosterForm
+from .models import (
+    Check,
+    GuestLink,
+    Household,
+    Membership,
+    Permit,
+    Property,
+    StaffProfile,
+)
+from .services import (
+    active,
+    add_homes,
+    cases,
+    change_access,
+    digest,
+    history_cutoff,
+    home_hash,
+    lookup,
+    peak,
+    record,
+    register,
+    sanitize_image,
+    save_zones,
+    shift_report,
+)
+
+PASSWORD = "Synthetic-test-only!PL4"
+PROFILE = {
+    "name": "Meadow Commons",
+    "contact": "office@example.org",
+    "region": "CA",
+    "kind": "hoa",
+    "tz": "America/Los_Angeles",
+}
+POLICY = {
+    "areas": "Courtyard\nVisitor row, 24",
+    "rules": "Keep exits clear",
+    "capacity": 1,
+    "max_hours": 720,
+    "guest_hours": 24,
+    "shift_hour": 18,
+    "months": 12,
+    "threshold": 3,
+}
+
+
+def vehicle(plate="CAR101", **extra):
+    return {
+        "plate": plate,
+        "region": "CA",
+        "hours": 4,
+        "request_id": uuid.uuid4(),
+        "confirm": "on",
+        **extra,
+    }
+
+
+def account(name):
+    user = User.objects.create_user(username=name, email=name, password=PASSWORD, first_name="Sam")
+    StaffProfile.objects.create(user=user)
+    return user
+
+
+@override_settings(SETUP_CODE="synthetic-setup-only")
+class FirstRun(TestCase):
+    def claim(self):
+        return self.client.post(
+            reverse("claim"),
+            {
+                "name": "Taylor",
+                "email": "manager@example.org",
+                "password": PASSWORD,
+                "setup": "synthetic-setup-only",
+            },
+        )
+
+    def test_setup_wizard_import_and_kit(self):
+        self.assertContains(self.client.get("/"), "Set up a property")
+        self.assertRedirects(self.claim(), "/setup/1/")
+        self.assertEqual(self.client.get("/setup/4/").url, "/setup/1/")
+        self.assertRedirects(self.client.post("/setup/1/", PROFILE), "/setup/2/")
+        self.assertRedirects(self.client.post("/setup/2/", POLICY), "/setup/3/")
+        csv = SimpleUploadedFile(
+            "units.csv", b"Unit,Owner\nA,ignored\nB,private@example.org\na,ignored"
+        )
+        self.assertRedirects(self.client.post("/setup/3/", {"upload": csv}), "/setup/4/")
+        preview = self.client.get("/setup/4/")
+        self.assertContains(preview, "Duplicate rows skipped")
+        self.assertNotContains(preview, "private@example.org")
+        self.assertFalse(Property.objects.exists())
+        nonce = preview.context["roster"]["nonce"]
+        kit = self.client.post("/setup/4/", {"nonce": nonce}, follow=True)
+        self.assertContains(kit, "Print private cards")
+        self.assertContains(kit, "data:image/png;base64,")
+        self.assertEqual(Household.objects.count(), 2)
+        site = Property.objects.get()
+        self.assertEqual(site.zones.get(name="Visitor row").hours, 24)
+        self.assertEqual(site.homes.get(label="A").digest, home_hash(kit.context["cards"][0][1]))
+        self.client.post("/setup/4/", {"nonce": nonce})
+        self.assertEqual(Property.objects.count(), 1)
+        self.assertTrue(self.client.get(reverse("settings", args=[site.slug])).status_code == 200)
+        self.client.post(reverse("forget", args=[site.slug]))
+        self.assertNotContains(
+            self.client.get(reverse("kit", args=[site.slug])), "Preview private cards"
+        )
+
+    def test_second_claim_blocked_and_csrf(self):
+        self.assertEqual(Client(enforce_csrf_checks=True).post("/start/", {}).status_code, 403)
+        self.assertEqual(self.client.post("/start/", {"setup": "bad"}).status_code, 200)
+        self.assertEqual(User.objects.count(), 0)
+        self.claim()
+        self.assertRedirects(Client().get("/start/"), reverse("login"))
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_two_step_and_replay(self):
+        self.claim()
+        key = self.client.get(reverse("security")).context["key"]
+        otp = pyotp.TOTP(key)
+        self.client.post(reverse("security"), {"otp": otp.now(), "password": PASSWORD})
+        self.client.logout()
+        data = {"password": PASSWORD, "email": "manager@example.org"}
+        self.assertContains(self.client.post(reverse("login"), data), "Check your email")
+        data["otp"] = otp.now()
+        self.assertEqual(self.client.post(reverse("login"), data).status_code, 302)
+        self.client.logout()
+        self.assertEqual(self.client.post(reverse("login"), data).status_code, 200)
+
+    @override_settings(ALLOW_DEMO=True)
+    def test_demo_isolation_expiry_and_cleanup(self):
+        landing = self.client.post(reverse("demo"), follow=True)
+        self.assertContains(landing, "Willow Court")
+        demo = Property.objects.get()
+        for route in [
+            "dashboard",
+            "resident",
+            "patrol",
+            "reports",
+            "team",
+            "homes",
+            "kit",
+            "settings",
+            "incidents",
+        ]:
+            self.assertEqual(self.client.get(reverse(route, args=[demo.slug])).status_code, 200)
+        self.assertEqual(Client().get(reverse("resident", args=[demo.slug])).status_code, 404)
+        with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(hours=3)):
+            call_command("tidy")
+        self.assertEqual(Property.objects.count(), 0)
+        self.assertEqual(User.objects.count(), 0)
+
+    def test_bad_imports(self):
+        for s in (
+            b"unit\n",
+            b"unit,name\n,Sam",
+            b"wrong,other\nx,y",
+            b"unit\n\xff",
+            b'unit\n"broken',
+        ):
+            self.assertFalse(
+                RosterForm({}, {"upload": SimpleUploadedFile("list.csv", s)}).is_valid()
+            )
+        form = RosterForm(
+            {"column": "Door"},
+            {"upload": SimpleUploadedFile("list.csv", b"Door,Ignore\nA1,x\nA1,y\nA2,z")},
+        )
+        self.assertTrue(form.is_valid())
+        self.assertEqual(form.cleaned_data["units"], ["A1", "A2"])
+
+
+class ParkingTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.manager = account("manager@example.org")
+        cls.agent = account("patrol@example.org")
+        cls.viewer = account("board@example.org")
+        cls.site = Property.objects.create(
+            **PROFILE, **{k: v for k, v in POLICY.items() if k != "areas"}
+        )
+        cls.other = Property.objects.create(
+            name="Forest Place", tz="Europe/Paris", capacity=2, contact="desk@example.org"
+        )
+        save_zones(cls.site, [("Central", None), ("West", 12)])
+        cls.zone = cls.site.zones.first()
+        for user, role in [(cls.manager, "manager"), (cls.agent, "patrol"), (cls.viewer, "board")]:
+            Membership.objects.create(site=cls.site, user=user, role=role)
+        cls.cards = add_homes(cls.site, ["A1-private-household", "A2"], "Test")
+        cls.home = cls.site.homes.first()
+        add_homes(cls.other, ["A1"], "Test")
+
+    def url(self, name, *args):
+        return reverse(name, args=[self.site.slug, *args])
+
+    def issue(self, plate="CAR101", **kw):
+        return register(self.home, vehicle(plate, **kw), generation=1)
+
+    def resident(self):
+        self.client.post(self.url("resident"), {"code": self.cards[0][1]})
+
+    def observed(self, plate="CAR101", mode="incident", **kw):
+        return record(
+            self.site,
+            self.agent,
+            {
+                "plate": plate,
+                "region": "CA",
+                "zone": self.zone,
+                "reason": "permit",
+                "notes": "No registration at check",
+                "image": b"",
+                "slip": "X-21",
+                "delivered": True,
+                "request_id": uuid.uuid4(),
+                **kw,
+            },
+            mode,
+        )
+
+    def test_private_access(self):
+        self.assertNotContains(self.client.get(self.url("resident")), self.home.label)
+        self.assertRedirects(self.client.get(self.url("book")), self.url("resident"))
+        self.resident()
+        self.assertContains(self.client.get(self.url("resident")), "Your parking")
+        self.assertNotContains(
+            self.client.get(reverse("resident", args=[self.other.slug])), "Your parking"
+        )
+        self.client.post(self.url("book"), vehicle("ca-123"))
+        self.assertEqual(Permit.objects.get().plate, "CA123")
+        self.assertEqual(
+            self.client.post(self.url("end", Permit.objects.get().pk)).status_code, 302
+        )
+        self.assertFalse(active(self.site).exists())
+
+    def test_idempotent_replay_and_switch_rollback(self):
+        data = vehicle()
+        first = register(self.home, data, generation=1)
+        self.assertEqual(register(self.home, data, generation=1).pk, first.pk)
+        self.assertEqual(Permit.objects.count(), 1)
+        self.issue("LATER", start=timezone.now() + timedelta(hours=6))
+        with self.assertRaises(ValidationError):
+            register(self.home, vehicle("NEXT", hours=10), generation=1, replace=first)
+        self.assertEqual(active(self.site).get().plate, "CAR101")
+        register(self.home, vehicle("NEXT"), generation=1, replace=first)
+        self.assertEqual(active(self.site).get().plate, "NEXT")
+
+    def test_boundaries_and_capacity(self):
+        self.assertEqual(peak([(1, 2), (2, 3), (1, 4)]), 2)
+        first = self.issue()
+        self.issue("NEXT", start=first.end)
+        with self.assertRaises(ValidationError):
+            self.issue("BUSY")
+        another = self.other.homes.first()
+        for p in ("CAR101", "EXTRA"):
+            register(another, vehicle(p), generation=1)
+        self.assertEqual(active(self.other).count(), 2)
+        self.assertEqual(lookup(self.site, "EXTRA", "CA")["status"], "missing")
+
+    def test_dst_and_calendar_window(self):
+        with timezone.override(self.site.zoneinfo):
+            form = PermitForm({**vehicle(), "start": "2026-11-01T01:30"}, maximum=24)
+            self.assertFalse(form.is_valid())
+            self.assertIn("start", form.errors)
+            dt = datetime(2024, 2, 29, 16, tzinfo=UTC)
+            self.assertEqual(history_cutoff(self.site, dt), datetime(2023, 2, 28, 16, tzinfo=UTC))
+
+    def test_household_rotation_removes_sessions(self):
+        self.resident()
+        self.issue()
+        self.client.post(self.url("invite_guest"), {"hours": 4})
+        change_access(self.site, self.home.pk, self.manager, "rotate")
+        self.assertTrue(GuestLink.objects.get().used)
+        self.assertNotContains(self.client.get(self.url("resident")), "Your parking")
+        self.assertTrue(active(self.site).exists())
+        change_access(self.site, self.home.pk, self.manager, "move")
+        self.assertFalse(active(self.site).exists())
+
+    def test_suspension(self):
+        self.resident()
+        change_access(self.site, self.home.pk, self.manager, "suspend")
+        self.assertNotContains(self.client.get(self.url("resident")), "Your parking")
+        with self.assertRaises(ValidationError):
+            self.issue()
+
+    def test_guest_link_expiry_and_one_use(self):
+        self.resident()
+        result = self.client.post(self.url("invite_guest"), {"hours": 4}, follow=True)
+        link = result.context["link"].split("testserver")[-1]
+        visitor = Client()
+        self.assertNotContains(visitor.get(link), "A1-private-household")
+        self.assertEqual(visitor.post(link, vehicle(hours=6)).status_code, 200)
+        self.assertFalse(Permit.objects.exists())
+        self.assertContains(visitor.post(link, vehicle(), follow=True), "Permit confirmed")
+        self.assertEqual(visitor.get(link).status_code, 410)
+        self.home.invites.create(
+            digest=digest("guest", "past"),
+            generation=1,
+            expires=timezone.now() - timedelta(seconds=1),
+            hours=1,
+        )
+        self.assertEqual(visitor.get(self.url("redeem", "past")).status_code, 410)
+
+    def test_lookup_log_and_replay(self):
+        self.client.force_login(self.agent)
+        self.issue()
+        url = self.url("patrol")
+        result = self.client.post(url, {"mode": "lookup", "plate": "car-101", "region": "ca"})
+        self.assertContains(result, "Valid permit")
+        self.assertNotContains(result, "A1-private-household")
+        self.assertFalse(Check.objects.exists())
+        data = {
+            "mode": "log",
+            "ticket": result.context["ticket"],
+            "zone": self.zone.pk,
+            "request_id": uuid.uuid4(),
+        }
+        self.client.post(url, data)
+        self.client.post(url, data)
+        self.assertEqual(Check.objects.count(), 1)
+        self.assertEqual(Check.objects.get().status, "valid")
+        self.client.post(url, {**data, "ticket": "invalid", "request_id": uuid.uuid4()})
+        with patch("time.time", return_value=timezone.now().timestamp() + 310):
+            self.client.post(url, {**data, "request_id": uuid.uuid4()})
+        self.assertEqual(Check.objects.count(), 1)
+
+    def test_recheck_before_incident_and_duplicate(self):
+        self.issue()
+        with self.assertRaises(ValidationError):
+            self.observed()
+        self.observed("OTHER")
+        with self.assertRaises(ValidationError):
+            self.observed("OTHER")
+        self.assertEqual(Check.objects.count(), 1)
+
+    def test_escalate_and_correct(self):
+        at = timezone.now()
+        rows = []
+        for days in [6, 4, 0]:
+            with patch("django.utils.timezone.now", return_value=at - timedelta(days=days)):
+                rows.append(self.observed())
+        self.assertEqual([x.due_review for x in rows], [False, False, True])
+        self.client.force_login(self.manager)
+        self.client.post(
+            self.url("case", rows[1].pk), {"decision": "Wrong vehicle", "action": "void"}
+        )
+        self.assertEqual(lookup(self.site, "CAR101", "CA")["count"], 2)
+        self.assertEqual(cases(self.site).count(), 3)
+
+    def test_photos_and_permissions(self):
+        stream = io.BytesIO()
+        photo = Image.new("RGB", (100, 100))
+        photo.save(stream, "JPEG", exif=b"Exif\0\0sensitive")
+        clean = sanitize_image(SimpleUploadedFile("example.jpg", stream.getvalue()))
+        self.assertNotIn(b"sensitive", clean)
+        with self.assertRaises(ValidationError):
+            sanitize_image(SimpleUploadedFile("fake.jpg", b"no image"))
+        report = self.observed(image=clean)
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.get(self.url("evidence", report.pk)).content, clean)
+        for user in (self.agent, self.viewer):
+            self.client.force_login(user)
+            for name, args in [
+                ("homes", []),
+                ("team", []),
+                ("case", [report.pk]),
+                ("evidence", [report.pk]),
+                ("export", ["homes"]),
+            ]:
+                self.assertEqual(self.client.get(self.url(name, *args)).status_code, 403)
+        self.assertEqual(self.client.get(self.url("patrol")).status_code, 403)
+        report = self.client.get(self.url("reports"))
+        self.assertNotContains(report, "CAR101")
+        self.assertNotContains(report, "No registration at check")
+
+    def test_revocation_and_separate_sites(self):
+        self.client.force_login(self.agent)
+        self.assertEqual(
+            self.client.get(reverse("patrol", args=[self.other.slug])).status_code, 404
+        )
+        self.assertEqual(self.client.get(self.url("patrol")).status_code, 200)
+        Membership.objects.filter(user=self.agent).delete()
+        self.assertEqual(self.client.get(self.url("patrol")).status_code, 404)
+
+    def test_team_invite_and_offboarding(self):
+        self.client.force_login(self.manager)
+        response = self.client.post(
+            self.url("team"), {"email": "night@example.org", "role": "patrol"}, follow=True
+        )
+        link = response.context["link"].split("testserver")[-1]
+        staff = Client()
+        self.assertEqual(
+            staff.post(link, {"name": "Night Agent", "password": PASSWORD}).status_code, 302
+        )
+        self.assertEqual(Client().get(link).status_code, 410)
+        self.assertEqual(staff.get(self.url("patrol")).status_code, 200)
+        member = Membership.objects.get(user__email="night@example.org")
+        self.client.post(self.url("remove", "member", member.pk))
+        self.assertEqual(staff.get(self.url("patrol")).status_code, 404)
+
+    def test_manager_exports_and_roster_retry(self):
+        self.client.force_login(self.manager)
+        self.issue()
+        self.observed("OTHER")
+        for kind in ["homes", "checks", "permits", "incidents", "audit"]:
+            response = self.client.post(self.url("export", kind))
+            self.assertEqual(response.status_code, 200)
+            self.assertNotIn(self.home.digest.encode(), response.content)
+            self.assertGreater(len(response.content.splitlines()), 1)
+        response = self.client.post(
+            self.url("roster"), {"labels": "A1-private-household\n=2+2"}, follow=True
+        )
+        nonce = response.context["roster"]["nonce"]
+        for _ in range(2):
+            self.client.post(self.url("roster"), {"save": nonce})
+        self.assertEqual(self.site.homes.count(), 3)
+        self.assertIn(b"'=2+2", self.client.post(self.url("export", "homes")).content)
+
+    def test_overnight_coverage(self):
+        local = datetime(2026, 4, 7, 5, tzinfo=self.site.zoneinfo)
+        with patch("django.utils.timezone.now", return_value=local.astimezone(UTC)):
+            self.observed(mode="empty")
+            self.observed(mode="log")
+            self.observed(mode="log")
+            row = shift_report(self.site)[0]
+            self.assertEqual(row["start"].day, 6)
+            self.assertEqual([row["total"], row["distinct"], row["empty"]], [2, 1, 1])

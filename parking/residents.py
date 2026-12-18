@@ -1,0 +1,208 @@
+import secrets
+from datetime import timedelta
+
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_POST
+
+from .access import allow_household, origin, remote, resident_home, scoped
+from .forms import PermitForm
+from .models import GuestLink
+from .services import active, digest, home_hash, limited, log, qr, register, unexpired
+
+
+@scoped()
+@sensitive_post_parameters()
+def resident(request, slug):
+    site = request.site
+    home = resident_home(request)
+    if request.method == "POST":
+        if limited("household", f"{site.pk}:{remote(request)}", 40, 5):
+            messages.error(request, "Please wait five minutes before trying another code.")
+        else:
+            home = site.homes.filter(
+                digest=home_hash(request.POST.get("code", "")[:64]), suspended=False
+            ).first()
+            if home:
+                allow_household(request, home)
+                return redirect("resident", slug)
+            messages.error(
+                request, "Check the code on your welcome card or contact your property manager."
+            )
+    permits = unexpired(site).filter(home=home) if home else []
+    links = home.invites.filter(used=False, expires__gt=timezone.now()) if home else []
+    return render(
+        request,
+        "resident.html",
+        {
+            "home": home,
+            "permits": permits,
+            "invites": links,
+            "zones": site.zones.filter(active=True),
+        },
+    )
+
+
+@scoped()
+@require_POST
+def leave(request, slug):
+    request.session.pop("home", None)
+    request.session.pop("new_invite", None)
+    request.session.cycle_key()
+    return redirect("resident", slug)
+
+
+def booking(request, home, *, replace=None, invite=None, assisted=False):
+    site = request.site
+    maximum = min(site.guest_hours, invite.hours, site.max_hours) if invite else site.max_hours
+    initial = {"region": site.region, "hours": min(maximum, 24)}
+    form = PermitForm(request.POST or None, maximum=maximum, switch=bool(replace), initial=initial)
+    if request.method == "POST" and form.is_valid():
+        try:
+            permit = register(
+                home,
+                form.cleaned_data,
+                generation=home.generation,
+                replace=replace,
+                invite=invite,
+                source="guest" if invite else "manager" if assisted else "resident",
+                actor=request.user if assisted else "Guest" if invite else "Resident",
+            )
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            if assisted:
+                messages.success(
+                    request, "Permit registered. Share the end time with the household."
+                )
+                return redirect("homes", site.slug)
+            if invite:
+                request.session["receipt"] = permit.pk
+                return redirect("receipt", site.slug)
+            messages.success(
+                request,
+                "Vehicle switched. The previous permit has ended."
+                if replace
+                else "Permit saved. Check the plate and times below.",
+            )
+            return redirect("resident", site.slug)
+    return render(
+        request,
+        "booking.html",
+        {
+            "form": form,
+            "home": home,
+            "guest": invite,
+            "previous": replace,
+            "maximum": maximum,
+            "assisted": assisted,
+            "zones": site.zones.filter(active=True),
+            "presets": [p for p in (2, 4, 8, 12, 24, 48, 72, 168, 720) if p <= maximum],
+        },
+    )
+
+
+@scoped()
+def book(request, slug, pk=None):
+    home = resident_home(request)
+    if not home:
+        return redirect("resident", slug)
+    previous = get_object_or_404(active(request.site), home=home, pk=pk) if pk else None
+    return booking(request, home, replace=previous)
+
+
+@scoped("manager")
+def assist(request, slug, pk):
+    return booking(
+        request, get_object_or_404(request.site.homes, pk=pk, suspended=False), assisted=True
+    )
+
+
+@scoped()
+@require_POST
+@transaction.atomic
+def end(request, slug, pk):
+    home = resident_home(request)
+    if not home:
+        return redirect("resident", slug)
+    permit = get_object_or_404(unexpired(request.site), home=home, pk=pk)
+    permit.ended = timezone.now()
+    permit.save(update_fields=["ended"])
+    log(request.site, "Resident", "Permit ended", f"{home.label} · Permit {permit.pk}")
+    messages.success(request, "That permit has ended.")
+    return redirect("resident", slug)
+
+
+@scoped()
+def invite_guest(request, slug):
+    home = resident_home(request)
+    if not home:
+        return redirect("resident", slug)
+    if request.method == "POST":
+        if limited("invites", str(home.pk), 20, 60):
+            messages.error(request, "Invitation limit reached. Try again in one hour.")
+            return redirect("resident", slug)
+        token = secrets.token_urlsafe(32)
+        hours = request.POST.get("hours", "")
+        if (
+            not hours.isascii()
+            or not hours.isdigit()
+            or len(hours) > 5
+            or not 1 <= int(hours) <= request.site.guest_hours
+        ):
+            messages.error(request, "Choose a guest stay within this property’s limit.")
+            return redirect("invite_guest", slug)
+        link = home.invites.create(
+            generation=home.generation,
+            digest=digest("guest", token),
+            hours=int(hours),
+            expires=timezone.now() + timedelta(hours=24),
+        )
+        request.session["new_invite"] = [link.pk, token]
+        return redirect("invite_guest", slug)
+    new = request.session.pop("new_invite", None)
+    url = None
+    if new and home.invites.filter(pk=new[0], used=False, expires__gt=timezone.now()).exists():
+        url = origin(request, "redeem", slug, new[1])
+    return render(
+        request, "invite.html", {"link": url, "image": qr(url) if url else None, "home": home}
+    )
+
+
+@scoped()
+@require_POST
+def revoke_guest(request, slug, pk):
+    home = resident_home(request)
+    if home:
+        home.invites.filter(pk=pk).update(used=True)
+    return redirect("resident", slug)
+
+
+@scoped()
+def redeem(request, slug, token):
+    invite = (
+        GuestLink.objects.select_related("home")
+        .filter(
+            home__site=request.site,
+            home__suspended=False,
+            digest=digest("guest", token),
+            used=False,
+            expires__gt=timezone.now(),
+        )
+        .first()
+    )
+    if not invite or invite.generation != invite.home.generation:
+        return render(request, "expired.html", status=410)
+    return booking(request, invite.home, invite=invite)
+
+
+@scoped()
+def receipt(request, slug):
+    permit = get_object_or_404(unexpired(request.site), pk=request.session.get("receipt"))
+    return render(
+        request, "receipt.html", {"permit": permit, "zones": request.site.zones.filter(active=True)}
+    )

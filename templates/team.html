@@ -1,0 +1,30 @@
+{% extends 'base.html' %}{% load parking_tags %}
+{% block title %}Property team{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Property team</h1></div>
+<div class="columns">
+<div class="stack">
+<section class="panel">
+<h2>Active access</h2>
+{% for member in members %}<div class="row split"><div><b>{{ member.user.first_name }}</b> · {{ member.get_role_display }}<small>{{ member.user.email }}</small></div>
+{% if member.user != request.user %}<form method="post" action="{% url 'remove' site.slug 'member' member.pk %}" data-confirm="Remove this person’s access to the property? Their history will remain.">{% csrf_token %}<button class="text danger">Remove</button></form>{% else %}<span class="pill">You</span>{% endif %}</div>{% endfor %}
+</section>
+<section class="panel">
+<h2>Pending invitations</h2>
+{% for item in invites %}<div class="row split"><div>{{ item.email }} · {{ item.get_role_display }}<small>Expires {{ item.expires|when }}</small></div>
+<form action="{% url 'remove' site.slug 'invite' item.pk %}" method="post">{% csrf_token %}<button class="text danger">Revoke</button></form></div>{% empty %}<p>No outstanding invitations.</p>{% endfor %}
+</section>
+</div>
+<div class="stack">
+{% if link %}{% include 'parts/share.html' %}{% endif %}
+<section class="panel stack">
+<h2>Invite a team member</h2>
+<p>Managers have full control here. Patrol agents can check plates and log incidents. Board viewers see aggregate coverage only.</p>
+{% if is_demo %}<div class="notice">Invitations are off in the demo.</div>{% else %}
+<form method="post" class="stack">{% csrf_token %}{% include 'parts/form.html' %}
+<small>Share the private link directly. It expires in 48 hours. Anyone with the link can claim a new account for this email.</small>
+<button>Create invitation →</button>
+</form>{% endif %}
+</section>
+</div></div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Property settings{% endblock %}
+{% block width %}medium{% endblock %}
+{% block content %}
+<h1>Property settings</h1>
+<p>Changes apply to new permits and checks. Existing permit end times stay the same. Print fresh signs after a rule change.</p>
+<form method="post" class="panel stack">{% csrf_token %}
+{% include 'parts/form.html' with form=profile %}
+<hr>
+{% include 'parts/policy.html' %}
+<button>Save property settings</button>
+</form>
+{% endblock %}

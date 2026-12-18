@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% load parking_tags %}
+{% block title %}Households{% endblock %}
+{% block content %}
+<div class="pagehead"><div><div class="eyebrow">{{ total }} registered homes</div><h1>Households</h1></div><a class="button" href="{% url 'roster' site.slug %}">+ Add households</a></div>
+<form class="actions filters" method="get"><input type="search" name="q" value="{{ q }}" aria-label="Find a home or plate" placeholder="Find a home or plate"><button class="outline">Search</button>{% if q %}<a href="?">Clear</a>{% endif %}</form>
+<section class="panel">
+{% for home in rows %}
+<details class="house">
+<summary><span class="house-label">{{ home.label }}</span><span class="house-info">{% if home.suspended %}<span class="pill amber">Access paused</span>{% endif %}
+{% for p in home.bookings %}<span class="plate">{{ p.plate }}</span>{% empty %}<small>No permits</small>{% endfor %}</span></summary>
+<div class="subpanel">
+{% for p in home.bookings %}<div class="row split"><div><b>{{ p.plate }} · {{ p.region }}</b> {% if p.start > now %}Scheduled{% else %}Active{% endif %}
+<small>{{ p.start|when }} to {{ p.end|when }}</small></div>
+<form action="{% url 'staff_end' site.slug p.pk %}" method="post" data-confirm="End this permit immediately? The household will need to register again.">{% csrf_token %}<button class="text danger">End permit</button></form></div>{% endfor %}
+{% if not home.suspended %}<a class="button small" href="{% url 'assist' site.slug home.pk %}">Register on behalf of home</a>{% endif %}
+<h3>Household access</h3>
+<p class="hint">Verify the resident’s identity first. Replacing a code or pausing access ends current household sessions and invitations. Existing permits remain valid. A move-out also ends all permits.</p>
+<div class="actions">
+<form method="post" action="{% url 'access_change' site.slug home.pk %}" data-confirm="Replace this code and revoke all invitations? The new card replaces the current printable batch.">{% csrf_token %}<button class="outline small" name="action" value="rotate">Replace code</button></form>
+<form method="post" action="{% url 'access_change' site.slug home.pk %}" data-confirm="Confirm this access change for {{ home.label }}?">{% csrf_token %}<button class="outline small" name="action" value="{% if home.suspended %}restore{% else %}suspend{% endif %}">{% if home.suspended %}Restore access{% else %}Pause access{% endif %}</button></form>
+<form method="post" action="{% url 'access_change' site.slug home.pk %}" data-confirm="End all active and future permits and replace the household code?">{% csrf_token %}<button class="text danger" name="action" value="move">Process move-out</button></form>
+</div></div>
+</details>
+{% empty %}<div class="empty">No matching households. Try another search.</div>{% endfor %}
+</section>
+{% include 'parts/pages.html' %}
+{% endblock %}

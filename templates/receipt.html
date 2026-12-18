@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% load parking_tags %}
+{% block title %}Permit confirmed{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<div class="eyebrow">Permit #{{ permit.pk }}</div><h1>Permit confirmed</h1>
+<div class="panel pass"><b class="plate big">{{ permit.plate }}</b> · {{ permit.region }}
+<p>From {{ permit.start|when }}<br><strong>Until {{ permit.end|when }}</strong></p>
+{% include 'parts/rules.html' %}</div>
+<button class="noprint" type="button" data-print="receipt">Save or print confirmation</button>
+{% endblock %}

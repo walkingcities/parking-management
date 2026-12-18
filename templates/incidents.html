@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Incidents{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Incidents</h1><a class="button outline" href="{% url 'patrol' site.slug %}">Check a vehicle →</a></div>
+<form class="actions filters"><input type="search" name="q" value="{{ q }}" placeholder="Plate or warning number" aria-label="Plate or warning number">
+<label class="checkbox"><input type="checkbox" name="pending" value="1" {% if pending %}checked{% endif %}> Needs review</label>
+<button>Filter</button>{% if q or pending %}<a href="?">Clear</a>{% endif %}</form>
+<section class="panel">
+{% for item in rows %}{% include 'parts/incident.html' %}{% empty %}<div class="empty">No matching incidents.</div>{% endfor %}
+</section>
+{% include 'parts/pages.html' %}
+{% endblock %}

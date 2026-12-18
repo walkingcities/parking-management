@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block width %}narrow{% endblock %}
+{% block title %}Staff invitation{% endblock %}
+{% block content %}
+<div class="eyebrow">Join the team</div>
+<h1>{{ invitation.site.name }}</h1><p>Invitation for {{ invitation.email }} · {{ invitation.get_role_display }}</p>
+{% if mismatch %}<p>Sign out of your current account and open this invitation again.</p>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out</button></form>
+{% elif signin %}<a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="button">Sign in to accept →</a>
+{% else %}<form method="post" class="panel stack">{% csrf_token %}
+{% if form %}{% include 'parts/form.html' %}{% endif %}
+<button>Accept invitation →</button></form>{% endif %}
+{% endblock %}

@@ -1,0 +1,5 @@
+{% load parking_tags %}
+<a class="row split case-link" href="{% url 'case' site.slug item.pk %}">
+<div><strong class="plate">{{ item.observation.plate }}</strong> {{ item.observation.region }} <small>{{ item.get_reason_display }} · {{ item.observation.zone.name }} · {{ item.observation.observed|when }}</small></div>
+{% if item.voided %}<span class="pill neutral">Voided</span>{% elif item.reviewed_at %}<span class="pill">Reviewed</span>{% elif item.due_review %}<span class="pill amber">Review →</span>{% else %}<span class="pill neutral">Recorded</span>{% endif %}
+</a>

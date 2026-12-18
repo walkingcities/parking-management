@@ -1,0 +1,52 @@
+# Walking Cities Parking
+
+[![Check](https://github.com/walkingcities/parking-management/actions/workflows/check.yml/badge.svg)](https://github.com/walkingcities/parking-management/actions/workflows/check.yml) [![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
+**Self-hosted parking for HOAs, condos, apartments and their patrol partners.** A household can share a permit, an officer can check a plate on a phone, and a board can see where patrols went. A property controls its own records, even when its contractor changes.
+
+![A fictional property with its permits, patrol checks, review queue and coverage](docs/screens/dashboard.png)
+
+## Start here
+
+| What you want | First step |
+|---|---|
+| See the resident, manager and patrol experience | [Follow the illustrated tour](docs/guide.md) |
+| Run the actual demo locally | Download the [ZIP](https://github.com/walkingcities/parking-management/archive/refs/heads/main.zip), open Docker Desktop, unzip, and run `./start` in the project folder. Select **Try a demo**. |
+| Put an installation online | [Read the hosting guide](docs/hosting.md) first. The hosted option uses a paid service and persistent disk. |
+| Prepare a pilot | [Manager’s launch checklist](docs/guide.md#before-launch) · [Operations](docs/operations.md) · [Security](SECURITY.md) |
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/walkingcities/parking-management)
+
+**Pilot release.** Use sample data first. Review approved local rules, permission boundaries and recovery procedures before live use. No app store, license fee, plate recognition provider, payment service or outgoing email service is needed.
+
+## From a blank property to a first patrol
+
+1. Pick a property template. Set the local time zone, maximum concurrent vehicles, guest duration, parking areas, patrol day and incident review policy.
+2. Paste household labels or upload a CSV. Preview skipped duplicates, fix any errors and confirm. Print the public QR sign separately from private access cards.
+3. A resident scans the sign, enters a private code and registers, schedules, switches or ends a permit. A one-use guest invitation keeps the household code private.
+4. An agent checks an exact plate and region, logs a visit or empty area, and can submit a documented incident. A search alone does not count as a check.
+5. A manager reviews evidence and corrections. A board viewer sees aggregate coverage. Historical flags never dispatch a tow.
+
+| Setup | Household | Patrol |
+|---|---|---|
+| ![Choose property type and contact](docs/screens/property.png) | ![View or switch a fictional permit](docs/screens/permit.png) | ![Confirm a permit on a phone](docs/screens/patrol.png) |
+
+## Local install
+
+With Docker and Compose v2 running, one command starts a fresh checkout.
+
+```sh
+./start
+```
+
+Open [localhost:8000](http://localhost:8000). Keep the setup code in your private terminal. The sample community is isolated from real properties. On Windows PowerShell use `docker compose up -d --build --wait`, then `docker compose exec -T --user 10001 parking python manage.py show_setup`.
+
+A local address works on that computer only. For phone access, use an HTTPS deployment and print fresh links. Stop with `docker compose stop`. Data is in the Compose project's `records` volume. **Keep that volume and an encrypted off-host backup.**
+
+## Design and scope
+
+Django 5.2, SQLite on one persistent disk, server-rendered pages, small local scripts and no tracking. One installation can manage multiple properties with independent rules and staff. It is designed for a trusted operator and modest traffic. The operator controls the entire database. Separate installations are appropriate for independent organizations.
+
+The current release uses manual plate entry, online checks, manager-assisted recovery and shareable invitation links. It does not perform OCR, automated enforcement, automatic vendor synchronization, billing, email or SMS. Residence lists import from CSV. Moving active permits and historical cases needs a separate validated migration.
+
+[Product brief](docs/product-brief.md) · [Contributing and tests](CONTRIBUTING.md) · [Apache-2.0](LICENSE)

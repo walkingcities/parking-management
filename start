@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+if ! docker compose version >/dev/null 2>&1; then
+    echo "Install Docker Desktop (or Docker Engine with Compose v2) before starting." >&2
+    exit 1
+fi
+if ! docker info >/dev/null 2>&1; then
+    echo "Start Docker, wait for it to finish starting up, then run ./start again." >&2
+    exit 1
+fi
+docker compose up --build -d --wait
+printf '\nOpen %s\n' "${PUBLIC_URL:-http://localhost:${PARKING_PORT:-8000}}"
+docker compose exec -T --user 10001 parking python manage.py show_setup

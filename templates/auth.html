@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block width %}narrow{% endblock %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="eyebrow">Staff access</div><h1>{{ title }}</h1><p>{{ note }}</p>
+<form method="post" class="panel stack">{% csrf_token %}
+{% include 'parts/form.html' %}
+<button>{{ cta }} <span>→</span></button>
+</form>
+{% if route == 'login' %}<p class="hint">For resident parking, scan your property’s QR sign or use the link on your welcome card. Staff needing a password reset can ask their installation operator.</p>{% else %}<a class="back" href="/">← Go back</a>{% endif %}
+{% endblock %}

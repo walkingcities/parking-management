@@ -1,0 +1,48 @@
+{% extends 'base.html' %}{% load parking_tags %}
+{% block title %}Property setup · {{ step }} of 4{% endblock %}
+{% block width %}medium{% endblock %}
+{% block content %}
+<div class="steps" aria-label="Setup progress">
+<span class="current">1 · Property</span><span {% if step > 1 %}class="current"{% endif %}>2 · Rules</span><span {% if step > 2 %}class="current"{% endif %}>3 · Homes</span><span {% if step > 3 %}class="current"{% endif %}>4 · Review</span></div>
+<form method="post" class="panel stack" enctype="multipart/form-data">{% csrf_token %}
+{% if step == 1 %}
+<h1>Tell us about your property</h1>
+<p>Pick a starting point. You can adjust every rule on the next screen.</p>
+{{ form.non_field_errors }}
+<fieldset><legend>Property type</legend>
+<div class="choices">
+{% for key,option in templates.items %}
+<label class="choice"><input type="radio" name="kind" value="{{ key }}" {% if form.kind.value == key or not form.kind.value and forloop.first %}checked{% endif %} required>
+<span>{{ option.0 }}<small>{{ option.1 }}</small></span></label>
+{% endfor %}</div>{{ form.kind.errors }}</fieldset>
+{% include 'parts/field.html' with field=form.name %}
+<div class="grid2">{% include 'parts/field.html' with field=form.tz %}{% include 'parts/field.html' with field=form.region %}</div>
+{% include 'parts/field.html' with field=form.contact %}
+{% if not saved and not form.is_bound %}<span id="detect-zone" hidden></span>{% endif %}
+{% elif step == 2 %}
+<h1>Set the parking rules</h1><p>Check these suggestions against the approved rules for {{ draft.profile.name }}.</p>
+{% include 'parts/policy.html' with policy=form %}
+{% elif step == 3 %}
+<h1>Add your households</h1>
+{% include 'parts/roster_form.html' %}
+{% else %}
+<h1>Ready to open {{ draft.profile.name }}?</h1>
+<p>Creating your property turns on the resident page. You decide when to distribute access cards and invite staff.</p>
+<div class="subpanel">
+<div class="split"><h2>Property</h2><a href="{% url 'setup' 1 %}">Edit property</a></div>
+<p>{{ draft.profile.tz }} · {{ draft.profile.contact }}</p>
+<div class="split"><h2>Policy</h2><a href="{% url 'setup' 2 %}">Edit rules</a></div>
+<p>{{ draft.policy.capacity }} vehicle{{ draft.policy.capacity|pluralize }} per home · Permits up to {{ draft.policy.max_hours|duration }} · Guest links up to {{ draft.policy.guest_hours|duration }}</p>
+<p>Review at {{ draft.policy.threshold }} incident{{ draft.policy.threshold|pluralize }} in {{ draft.policy.months }} month{{ draft.policy.months|pluralize }}. Patrol days start at {{ draft.policy.shift_hour }}:00.</p>
+{% for area in draft.policy.areas %}<div class="split"><span>{{ area.0 }}</span><b>{{ area.1|duration }}</b></div>{% endfor %}
+{% if draft.policy.rules %}<p class="pre">{{ draft.policy.rules }}</p>{% endif %}
+</div>
+{% include 'parts/roster_preview.html' %}
+<input type="hidden" name="nonce" value="{{ roster.nonce }}">
+{% endif %}
+<div class="actions end">
+{% if step > 1 %}<a class="back" href="{% url 'setup' step|add:'-1' %}">← Back</a>{% endif %}
+<button>{% if step == 4 %}Create property &amp; get launch kit{% elif step == 3 %}Preview import{% else %}Continue{% endif %} <span>→</span></button>
+</div>
+</form>
+{% endblock %}

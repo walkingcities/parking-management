@@ -1,0 +1,34 @@
+# Contributing
+
+Use synthetic data and a separate local data directory. Do not submit real property records or private links. Use a recent Python 3.13 and [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv sync --locked
+uv run python manage.py migrate
+uv run python manage.py show_setup
+uv run python manage.py runserver
+```
+
+Open http://localhost:8000. Before submitting a change, run the same checks as CI.
+
+```sh
+uv run ruff check
+uv run ruff format --check
+uv run python manage.py makemigrations --check --dry-run
+uv run python manage.py collectstatic --noinput
+uv run python manage.py test
+uv run python tests/roundtrip.py
+uv run playwright install chromium
+uv run python tests/browser.py
+```
+
+If Chrome is already installed, use `CHROME_CHANNEL=chrome uv run python tests/browser.py`. The browser suite launches a disposable loopback server and creates a fresh database. Set TEST_ARTIFACTS to an existing private scratch directory to capture synthetic print previews and UI screenshots. Do not publish cards, codes or invitation URLs.
+
+Regenerate the deployment lock after dependency changes using `uv lock` and `uv export --no-dev --no-emit-project --no-header --output-file requirements.txt`. Run a clean Docker build. Include tests for rejected requests, property isolation, double submissions and role changes when modifying access or data rules.
+
+- [Product brief](docs/product-brief.md)
+- [Data model](parking/models.py) and [parking rules](parking/services.py)
+- [Authorization](parking/access.py) and [routes](parking/urls.py)
+- [Reporting](parking/management_views.py) and [recovery](ops/snapshot.py)
+
+By contributing, you agree that your contributions are licensed under the project's Apache License 2.0.

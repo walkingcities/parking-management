@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+umask 077
+mkdir -p backups
+name="backups/parking-$(date -u +%Y%m%dT%H%M%SZ)-$$.tar.gz"
+docker compose exec -T --user 10001 parking python ops/snapshot.py export > "$name.part"
+docker compose exec -T --user 10001 parking python ops/snapshot.py verify < "$name.part"
+mv "$name.part" "$name"
+echo "Private backup saved to $name. Store it encrypted, off this host."

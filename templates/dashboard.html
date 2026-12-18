@@ -1,0 +1,40 @@
+{% extends 'base.html' %}{% load parking_tags %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="pagehead"><div><div class="eyebrow">{{ now|date:"l, F j" }}</div><h1>Parking overview</h1></div>
+<div class="actions"><a class="button outline" href="{% url 'roster' site.slug %}">+ Add homes</a><a class="button" href="{% url 'patrol' site.slug %}">Check a plate →</a></div></div>
+{% if is_demo %}
+<div class="notice split"><span><b>Take a test drive.</b> Check SAMPLE2 in CA for a valid permit, or DEMO42 to see a review.</span><a href="{% url 'kit' site.slug %}">Try resident setup →</a></div>
+{% elif cards %}<div class="notice split"><span>{{ cards }} private card{{ cards|pluralize }} ready to print. Save them before the 30-minute window ends.</span><a href="{% url 'kit' site.slug %}">Open launch kit →</a></div>{% endif %}
+<div class="stats">
+<a href="{% url 'homes' site.slug %}"><small>Active permits</small><b>{{ active }}</b><span>{{ unique }} of {{ total }} homes</span></a>
+<a href="{% url 'reports' site.slug %}"><small>Vehicle checks</small><b>{{ checks }}</b><span>Last 7 patrol days</span></a>
+<a href="{% url 'incidents' site.slug %}?pending=1" class="{% if queue %}attention{% endif %}"><small>Needs review</small><b>{{ queue }}</b><span>Open escalations →</span></a>
+<a href="{% url 'reports' site.slug %}"><small>Areas visited</small><b>{{ coverage.visited|length }}</b><span>Since {{ coverage.start|date:"D, g A" }}</span></a>
+</div>
+<div class="columns">
+<div class="stack">
+<section class="panel">
+<div class="split"><h2>Latest incidents</h2><a href="{% url 'incidents' site.slug %}">View all →</a></div>
+{% for item in recent %}{% include 'parts/incident.html' %}{% empty %}<div class="empty">No incidents yet. Recorded cases will appear here for review.</div>{% endfor %}
+</section>
+<section class="panel">
+<div class="split"><h2>Expiring next</h2><a href="{% url 'homes' site.slug %}">Households →</a></div>
+{% for p in latest %}<div class="split row"><span><b class="plate">{{ p.plate }}</b> {{ p.region }}<small>{{ p.home.label }}</small></span><span>{{ p.end|when }}</span></div>{% empty %}<div class="empty">No active permits. New registrations appear automatically.</div>{% endfor %}
+</section>
+</div>
+<aside class="stack">
+<section class="panel dark">
+<div class="eyebrow">Resident access</div>
+<h2>Welcome your neighbors</h2><p>Print signs, share a registration link or walk someone through setup.</p>
+<a class="button bright" href="{{ portal_url }}">Open resident page ↗</a>
+<div class="actions spaced"><button class="text" data-copy="{{ portal_url }}" type="button">Copy link</button><a href="{% url 'kit' site.slug %}">Launch kit →</a></div>
+</section>
+<section class="panel">
+<h2>Patrol coverage</h2><p class="hint">Shift starting {{ coverage.start|when }}</p>
+{% for z in coverage.visited %}<div class="row split">{{ z }} <span class="pill">Visited</span></div>{% endfor %}
+{% for z in coverage.unknown %}<div class="row split">{{ z }} <span class="pill neutral">No record</span></div>{% endfor %}
+</section>
+</aside>
+</div>
+{% endblock %}

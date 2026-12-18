@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}My properties{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>My properties</h1>{% if request.user.is_staff %}<a class="button" href="{% url 'setup' 1 %}">+ Add property</a>{% endif %}</div>
+<section class="grid3">
+{% for m in memberships %}<a class="panel tile" href="{% if m.role == 'manager' %}{% url 'dashboard' m.site.slug %}{% elif m.role == 'patrol' %}{% url 'patrol' m.site.slug %}{% else %}{% url 'reports' m.site.slug %}{% endif %}">
+<div class="eyebrow">{{ m.get_role_display }}</div><h2>{{ m.site.name }} →</h2><small>{{ m.site.tz }}</small></a>
+{% empty %}<p>There are no active properties on your account. Ask a manager for an invitation.</p>{% endfor %}
+</section>
+{% endblock %}

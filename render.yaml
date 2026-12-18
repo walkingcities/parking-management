@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: community-parking
+    runtime: docker
+    plan: 0.5c-512mb
+    numInstances: 1
+    autoDeployTrigger: "off"
+    healthCheckPath: /healthz/
+    disk:
+      name: records
+      mountPath: /var/lib/parking
+      sizeGB: 5
+    envVars:
+      - key: SETUP_CODE
+        sync: false
+      - key: ALLOW_DEMO
+        value: "0"

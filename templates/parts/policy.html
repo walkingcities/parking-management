@@ -1,0 +1,11 @@
+{{ policy.non_field_errors }}
+<h2>Vehicle limits</h2>
+<div class="grid2">{% include 'parts/field.html' with field=policy.capacity %}{% include 'parts/field.html' with field=policy.max_hours %}</div>
+{% include 'parts/field.html' with field=policy.guest_hours %}
+<hr>
+<h2>Patrol &amp; review</h2><p class="hint">Repeat incidents enter a manager’s queue for review. The system never orders a tow.</p>
+<div class="grid2">{% include 'parts/field.html' with field=policy.threshold %}{% include 'parts/field.html' with field=policy.months %}</div>
+{% include 'parts/field.html' with field=policy.shift_hour %}
+<hr>
+<h2>Where to park</h2>
+{% include 'parts/field.html' with field=policy.areas %}{% include 'parts/field.html' with field=policy.rules %}

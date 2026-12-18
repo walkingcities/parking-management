@@ -1,0 +1,54 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#084f49">
+  <title>{% block title %}Community parking{% endblock %} · {% if site %}{{ site.name }}{% else %}Walking Cities{% endif %}</title>
+  <link rel="icon" href="{% static 'art/mark.svg' %}">
+  <link rel="stylesheet" href="{% static 'style.css' %}">
+  <script src="{% static 'app.js' %}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top noprint"><div class="container bar">
+  <a class="brand" href="{% if site and not role %}{% url 'resident' site.slug %}{% elif request.user.is_authenticated %}{% url 'console' %}{% else %}/{% endif %}">
+    <img src="{% static 'art/mark.svg' %}" alt="" width="38" height="38">
+    <span>{% if site %}{{ site.name }}{% else %}Walking Cities{% endif %}<small>Parking</small></span>
+  </a>
+  <div class="tools">
+    {% if request.user.is_authenticated %}
+      {% if is_manager %}<a class="button small quiet hide-mobile" href="{% url 'resident' site.slug %}">Resident view ↗</a>{% endif %}
+      {% if site and not role %}<a class="button small quiet" href="{% url 'console' %}">Staff view</a>{% endif %}
+      <details class="account"><summary aria-label="Staff account"><span class="avatar">{{ request.user.first_name|first|upper }}</span> <span class="hide-mobile">{{ request.user.first_name }}</span>⌄</summary>
+        <div class="dropdown">
+        {% if not request.user.parking.demo_until %}<a href="{% url 'console' %}?all=1">My properties</a>
+        <a href="{% url 'security' %}">Two-step sign-in</a>{% endif %}
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text">{% if request.user.parking.demo_until %}Exit demo{% else %}Sign out{% endif %}</button></form>
+        </div>
+      </details>
+    {% elif route != 'login' and route != 'claim' %}<a class="button small quiet" href="{% url 'login' %}">Staff sign in <span>→</span></a>{% endif %}
+  </div>
+</div>
+{% if role %}<nav aria-label="Property" class="tabs"><div class="container">
+{% if is_manager %}<a href="{% url 'dashboard' site.slug %}" {% if route == 'dashboard' %}aria-current="page"{% endif %}>Overview</a>
+<a href="{% url 'homes' site.slug %}" {% if route == 'homes' or route == 'roster' or route == 'assist' %}aria-current="page"{% endif %}>Households</a>{% endif %}
+{% if role != 'board' %}<a href="{% url 'patrol' site.slug %}" {% if route == 'patrol' %}aria-current="page"{% endif %}>Patrol</a>{% endif %}
+{% if is_manager %}<a href="{% url 'incidents' site.slug %}" {% if route == 'incidents' or route == 'case' %}aria-current="page"{% endif %}>Incidents</a>{% endif %}
+{% if role != 'patrol' %}<a href="{% url 'reports' site.slug %}" {% if route == 'reports' %}aria-current="page"{% endif %}>Reports</a>{% endif %}
+{% if is_manager %}<a href="{% url 'team' site.slug %}" {% if route == 'team' %}aria-current="page"{% endif %}>Team</a>
+<a href="{% url 'settings' site.slug %}" {% if route == 'settings' %}aria-current="page"{% endif %}>Settings</a>
+<a href="{% url 'kit' site.slug %}" {% if route == 'kit' %}aria-current="page"{% endif %}>Launch kit</a>{% endif %}
+</div></nav>{% endif %}
+</header>
+{% if is_demo %}<div class="demo noprint">Private demo · Fictional data expires in two hours. <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text">Exit demo</button></form></div>{% endif %}
+<div id="offline" role="alert" class="offline" hidden>Connection lost. Permit status is unverified. Reconnect and refresh before taking action.</div>
+<main id="main" class="container {% block width %}{% endblock %}">
+{% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+<footer class="container noprint">
+<span>{% if site %}{{ site.name }} · {{ site.tz }}{% else %}Walking Cities · Community parking{% endif %}</span>
+{% if site and not role %}<span>Need help? {{ site.contact }}</span>{% else %}<a href="https://github.com/walkingcities/parking-management" rel="noreferrer">Open source ↗</a>{% endif %}
+</footer>
+</body>
+</html>

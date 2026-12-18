@@ -1,0 +1,63 @@
+{% extends 'base.html' %}{% load parking_tags %}
+{% block title %}Patrol{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+{% if not result %}
+<div class="eyebrow">Patrol · {{ today }} check{{ today|pluralize }} in the last 8 hours</div>
+<h1>Check a plate</h1>
+<p>Look up a vehicle, then confirm the parking area to log your visit.</p>
+<form class="panel stack searchplate" method="post">{% csrf_token %}<input type="hidden" name="mode" value="lookup">
+{% include 'parts/form.html' with form=search %}
+<button>Look up plate →</button></form>
+<details class="panel" {% if empty.errors %}open{% endif %}>
+<summary>Visited an empty area?</summary>
+<form method="post" class="stack spaced">{% csrf_token %}{{ empty.non_field_errors }}{{ empty.request_id }}{{ empty.request_id.errors }}
+{% include 'parts/field.html' with field=empty.zone %}
+<small>This records coverage without adding a vehicle check.</small>
+<button class="outline" name="mode" value="empty">Log empty area</button></form></details>
+{% else %}
+<a class="back" href="{% url 'patrol' site.slug %}">← Look up another plate</a>
+<div class="panel pass result {% if result.status != 'valid' %}review{% endif %}" data-fresh>
+<div class="split"><b class="plate big">{{ result.plate }}</b><b>{{ result.region }}</b></div>
+{% if result.status == 'valid' %}
+<h1>Valid permit</h1><p>Expires {{ result.permit.end|when }}. Check location restrictions separately.</p>
+{% elif result.status == 'missing' %}<h1>No active permit found</h1><p>Verify the plate and issuing region in person. Check for a recent registration or exception before recording an incident.</p>
+{% else %}<h1>Verify the region</h1><p>This match is uncertain. Ask management to confirm the vehicle. Do not issue a warning from this result.</p>{% endif %}
+<small>Checked {{ result.at|when }}. This search hasn’t logged a visit.</small>
+</div>
+<div class="panel stack">
+<h2>Record this visit</h2>
+<form method="post" class="stack">{% csrf_token %}<input type="hidden" name="ticket" value="{{ ticket }}">{{ record.request_id }}
+{% include 'parts/field.html' with field=record.zone %}
+{% for z in zones %}{% if z.hours %}<small data-zone="{{ z.pk }}">{{ z.name }} · Limit of {{ z.hours|duration }}. Confirm time parked separately.</small>{% endif %}{% endfor %}
+<button name="mode" value="log">Log check &amp; continue →</button>
+</form>
+<hr>
+<details {% if result.count %}open{% endif %}>
+<summary>{{ result.count }} prior incident{{ result.count|pluralize }} in {{ site.months }} month{{ site.months|pluralize }}</summary>
+<p>{{ result.delivered }} recorded physical warning{{ result.delivered|pluralize }}. Review at {{ site.threshold }} incidents. History alone doesn’t justify action.</p>
+{% for item in result.history|slice:":8" %}<div class="row"><b>{{ item.get_reason_display }}</b><small>{{ item.observation.observed|when }} · {{ item.observation.zone.name }}</small></div>{% endfor %}
+</details>
+{% if result.status != 'uncertain' %}
+<details {% if record.errors %}open{% endif %}>
+<summary>Report an incident instead</summary>
+<p class="hint">This saves a single check and a case for management. Verify local requirements separately. No message or tow request is sent.</p>
+<form method="post" class="stack" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="ticket" value="{{ ticket }}">
+{{ record.non_field_errors }}<input type="hidden" name="request_id" value="{{ record.request_id.value }}">{{ record.request_id.errors }}
+<label for="issue_area">Parking area for incident</label>
+<select id="issue_area" name="zone" required>{% for z in zones %}<option value="{{ z.pk }}" {% if record.zone.value|stringformat:'s' == z.pk|stringformat:'s' %}selected{% endif %}>{{ z.name }}</option>{% endfor %}</select>
+{{ record.zone.errors }}
+{% include 'parts/field.html' with field=record.reason %}
+{% include 'parts/field.html' with field=record.notes %}
+{% include 'parts/field.html' with field=record.slip %}
+{% include 'parts/field.html' with field=record.image %}
+<small>JPEG, PNG or WebP up to 8 MB. Avoid capturing bystanders.</small>
+{% include 'parts/field.html' with field=record.delivered %}
+{% include 'parts/field.html' with field=record.verified %}
+<button name="mode" value="incident">Record incident</button>
+</form></details>
+{% endif %}
+</div>
+{% endif %}
+<div class="panel">{% include 'parts/rules.html' %}</div>
+{% endblock %}

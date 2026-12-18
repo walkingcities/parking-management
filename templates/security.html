@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Two-step sign-in{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<h1>Two-step sign-in</h1>
+{% if image %}<p>Scan this QR code in an authenticator app. Confirm your password and the six-digit code to turn on an extra sign-in step.</p>
+<div class="panel center"><img width="200" height="200" alt="Authenticator QR code" src="{{ image }}"><details><summary>Enter a setup key instead</summary><code>{{ key }}</code></details></div>
+{% else %}<p class="notice">Two-step sign-in is active. Confirm both credentials to turn it off.</p>{% endif %}
+<form class="panel stack" method="post">{% csrf_token %}
+<label>Current password<input type="password" required name="password" autocomplete="current-password"></label>
+<label>Authenticator code<input type="text" name="otp" autocomplete="one-time-code" maxlength="6" inputmode="numeric" required></label>
+<button>{% if image %}Enable{% else %}Disable{% endif %} two-step sign-in</button>
+</form>
+{% endblock %}

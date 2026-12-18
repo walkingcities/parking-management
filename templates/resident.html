@@ -1,0 +1,36 @@
+{% extends 'base.html' %}{% load parking_tags %}
+{% block title %}Resident parking{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+{% if home %}
+<div class="split"><div class="eyebrow">{{ home.label }}</div>
+<form method="post" action="{% url 'leave' site.slug %}">{% csrf_token %}<button class="text">Leave household</button></form></div>
+<h1>Your parking</h1>
+{% for permit in permits %}<article class="panel pass">
+<div class="split"><b class="plate big">{{ permit.plate }}</b><span class="pill {% if permit.start > now %}neutral{% endif %}">{% if permit.start > now %}Scheduled{% else %}Active{% endif %}</span></div>
+<p>{{ permit.region }} · Permit #{{ permit.pk }}</p>
+{% if permit.start > now %}<small>Starts {{ permit.start|when }}</small>{% endif %}
+<p><strong>Ends {{ permit.end|when }}</strong></p>
+<div class="actions">
+{% if permit.start <= now %}<a class="button outline small" href="{% url 'switch' site.slug permit.pk %}">Switch vehicle</a>{% endif %}
+<form method="post" action="{% url 'end' site.slug permit.pk %}" data-confirm="End the permit for {{ permit.plate }}? This change takes effect immediately.">{% csrf_token %}<button class="text danger">{% if permit.start > now %}Cancel booking{% else %}End permit{% endif %}</button></form>
+</div></article>
+{% empty %}<p>No active or upcoming permits. Add your vehicle or send a guest a private invitation.</p>{% endfor %}
+<div class="stack space-bottom">
+<a class="button" href="{% url 'book' site.slug %}">Register a vehicle →</a>
+<a class="button outline" href="{% url 'invite_guest' site.slug %}">Invite a guest</a>
+</div>
+{% if invites %}<div class="panel"><h2>Guest invitations</h2>
+{% for link in invites %}<div class="row split"><span>{{ link.hours|duration }} stay<small>Use by {{ link.expires|when }}</small></span>
+<form method="post" action="{% url 'revoke_guest' site.slug link.pk %}">{% csrf_token %}<button class="text danger">Revoke</button></form>
+</div>{% endfor %}</div>{% endif %}
+{% else %}
+<div class="eyebrow">Resident &amp; guest access</div>
+<h1>Ready to park?</h1><p>Enter the private code from your household’s welcome card. Guests can use a direct invitation from their host.</p>
+<form method="post" class="panel stack">{% csrf_token %}
+<label>Household code<input name="code" placeholder="XXXX-XXXX-XXXX" maxlength="64" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+<button>Continue →</button>
+<details><summary>Can’t find your code?</summary><p>Contact {{ site.contact }}. Your property team can verify your household and issue a replacement or register a vehicle for you.</p></details></form>
+{% endif %}
+<div class="panel">{% include 'parts/rules.html' %}</div>
+{% endblock %}

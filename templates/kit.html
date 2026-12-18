@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Launch kit{% endblock %}
+{% block content %}
+<div class="pagehead noprint"><div><div class="eyebrow">Getting started</div><h1>Your launch kit</h1></div>
+<a class="button" href="{% url 'dashboard' site.slug %}">Open overview →</a></div>
+{% if local_only %}<div class="notice warn noprint">This link points to this computer. Before handing out signs, set up a public HTTPS address and print a fresh kit. For a local test, open the resident page here.</div>{% endif %}
+<div class="kit-layout">
+<div class="stack noprint">
+<section class="panel">
+<div class="eyebrow">01 · Public</div><h2>Put up your parking signs</h2>
+<p>Print one sign for each entrance or parking area. Anyone can scan it. Residents still need their own household code.</p>
+<div class="actions"><button type="button" data-print="sign">Print public sign</button><button class="outline" data-copy="{{ portal_url }}" type="button">Copy resident link</button></div>
+</section>
+<section class="panel">
+<div class="eyebrow">02 · Private</div><h2>Deliver household cards</h2>
+{% if cards %}<p><strong>{{ cards|length }} private card{{ cards|length|pluralize }} ready.</strong> Print now or save to a protected PDF. Codes disappear from this screen after 30 minutes, sign-out or the next batch. Give each home only its own card.</p>
+<div class="actions"><button type="button" data-print="cards">Print private cards</button>
+<form action="{% url 'forget' site.slug %}" method="post" data-confirm="Have you saved the cards? You will need to rotate any code you lose.">{% csrf_token %}<button class="outline">Clear codes</button></form></div>
+<details class="spaced"><summary>Preview private cards</summary>
+{% for row in cards %}<div class="split row"><b>{{ row.0 }}</b><code>{{ row.1 }}</code></div>{% endfor %}
+</details>
+{% else %}<p>For privacy, codes appear here only after creation. Replace a missing code in Households, then print the new card.</p>
+<a href="{% url 'homes' site.slug %}">Manage household access →</a>{% endif %}
+</section>
+<section class="panel">
+<div class="eyebrow">03 · Rehearse</div><h2>Test both sides</h2>
+<ol><li>Open the <a href="{{ portal_url }}">resident page</a> with a test household code.</li>
+<li>Register a sample plate, then check it in <a href="{% url 'patrol' site.slug %}">Patrol</a>. A lookup alone won’t log a visit.</li>
+<li>End the sample permit in Households. <a href="{% url 'team' site.slug %}">Invite your team</a> and confirm the roles before launch.</li></ol>
+</section>
+</div>
+<article class="panel sign center" id="sign">
+<div class="eyebrow">{{ site.name }}</div>
+<h1>Parking check-in</h1><p>Scan to register your vehicle.</p>
+<img class="qr" src="{{ image }}" alt="QR code to resident check-in">
+<div class="url">{{ portal_url }}</div>
+<div class="align-left">{% include 'parts/rules.html' %}</div>
+<p>Need help? {{ site.contact }}</p>
+</article>
+</div>
+{% if cards %}<section id="cards" class="print-only">
+{% for row in cards %}<article class="card-print">
+<div class="eyebrow">{{ site.name }} · Private</div><h2>{{ row.0 }}</h2>
+<div class="split"><div><small>Household parking code</small><code>{{ row.1 }}</code></div><img src="{{ image }}" width="92" height="92" alt=""></div>
+<p>Scan and enter your code to register. Use a guest invitation instead of sharing your code.</p><div class="url">{{ portal_url }}</div>
+<small>Help · {{ site.contact }}</small>
+</article>{% endfor %}
+</section>{% endif %}
+{% endblock %}
