@@ -192,6 +192,7 @@ footer.container {display:flex;gap:14px;justify-content:space-between;flex-wrap:
 .filters input[type=search] {max-width:380px;flex:1 1 230px}
 .evidence {width:100%;border-radius:14px;margin-top:18px}
 .scroll {overflow-x:auto;margin-top:12px}
+.chips.import-list {display:block;overflow:auto;max-height:45vh;padding:0 8px 12px}
 table {border-collapse:collapse;width:100%;text-align:left;font-size:.92rem}
 td,th {border-bottom:1px solid var(--line);padding:12px 9px;vertical-align:top;min-width:85px}
 thead th {font-size:.83rem;color:var(--muted);font-weight:600}

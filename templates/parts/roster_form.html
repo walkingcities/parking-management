@@ -1,4 +1,11 @@
 <p>Use unit names or numbers only. Leave out resident names, phone numbers and passcodes.</p>
+<details class="subpanel" id="generate-homes" hidden><summary>Numbered units? Build a list in seconds</summary>
+<p class="hint">Add one building or floor at a time. You can edit the list below before previewing it.</p>
+<label>Label before the number<input type="text" id="unit-prefix" maxlength="60" value="Unit "></label>
+<div class="grid2"><label>First number<input id="unit-start" inputmode="numeric" maxlength="8" value="101"></label>
+<label>Last number<input id="unit-end" inputmode="numeric" maxlength="8" value="110"></label></div>
+<button type="button" class="small outline" id="add-range">Add to list</button>
+<small role="status" id="range-status"></small></details>
 {% include 'parts/form.html' %}
 <a href="{% url 'sample_csv' %}">Download a sample CSV ↓</a>
 {% if not form.is_bound %}<button class="text" id="fill-example" type="button">Insert three example homes</button>{% endif %}

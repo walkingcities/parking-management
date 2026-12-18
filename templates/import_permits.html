@@ -1,0 +1,31 @@
+{% extends 'base.html' %}{% load parking_tags %}
+{% block title %}Bring over permits{% endblock %}
+{% block width %}medium{% endblock %}
+{% block content %}
+<a href="{% url 'homes' site.slug %}" class="back">← Households</a>
+<h1>{% if preview %}Review your permits{% else %}Bring over permits{% endif %}</h1>
+<form class="panel stack" method="post" enctype="multipart/form-data">{% csrf_token %}
+{% if preview %}
+<h2>{{ preview.items|length }} new permit{{ preview.items|length|pluralize }}</h2>
+<p>Nothing has been added yet. Check each plate, household and date. Times shown in {{ site.tz }}.</p>
+{% if preview.duplicates %}<details><summary>{{ preview.duplicates|length }} duplicate or previously recorded</summary><p>Skipped rows {{ preview.duplicates|join:", " }}. Ended permits stay ended.</p></details>{% endif %}
+{% if preview.past %}<details><summary>{{ preview.past|length }} ended or expired</summary><p>Skipped rows {{ preview.past|join:", " }}.</p></details>{% endif %}
+{% if nonce %}<div class="chips import-list">{% for permit in preview.items %}<article class="row"><div class="split"><strong>{{ permit.home.label }}</strong><span class="plate">{{ permit.plate }} · {{ permit.region }}</span></div>
+<small>{{ permit.start|when }} to {{ permit.end|when }}</small></article>{% endfor %}</div>
+<label class="checkbox"><input type="checkbox" name="approved" required> <span>I checked the list against the source and confirmed these permits are authorized.</span></label>
+<small>Confirm within 15 minutes. We’ll check for new conflicts before saving the whole batch.</small>{% endif %}
+<div class="actions">{% if nonce %}<button name="confirm" value="{{ nonce }}">Confirm permits →</button>{% endif %}<button class="outline" name="cancel" formnovalidate>Start over</button></div>
+{% else %}
+<p>Already have authorized permits? Match them to <a href="{% url 'homes' site.slug %}">existing households</a> and preserve their original dates.</p>
+{% if form.errors %}<div class="notice warn">No permits were saved. Fix the rows below and upload again.</div>{% endif %}
+<div class="subpanel"><h2>Prepare a CSV</h2>
+<p>Include only approved active and scheduled permits. Use the five headings in the sample. Remove revoked, pending and declined rows, resident names and contact details.</p>
+<a href="{% url 'sample_permits' site.slug %}">Download a sample permit CSV ↓</a>
+</div>
+<p>Use <strong>YYYY-MM-DD HH:MM</strong> in {{ site.tz }}, or include the UTC offset. Your property allows {{ site.capacity }} simultaneous vehicle{{ site.capacity|pluralize }} per home for up to {{ site.max_hours|duration }} each.</p>
+{% include 'parts/form.html' %}
+<small>UTF-8 CSV · up to 2,500 rows and 1 MB. Only new permits will be added. We never overwrite a household’s permits.</small>
+<button>Preview permits →</button>
+{% endif %}
+</form>
+{% endblock %}

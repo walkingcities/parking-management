@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -183,14 +184,40 @@ def run(server, code):
         press("Continue")
         expect(page.locator("#id_capacity")).to_have_value("2")
         press("Continue")
-        fill("labels", "Flat A\nFlat B")
+        page.get_by_text("Numbered units?", exact=False).click()
+        page.locator("#unit-prefix").fill("Flat ")
+        page.locator("#unit-start").fill("001")
+        page.locator("#unit-end").fill("002")
+        press("Add to list")
+        expect(page.locator("#id_labels")).to_have_value("Flat 001\nFlat 002")
         press("Preview import")
         press("Create property")
         title("Your launch kit")
         expect(page.get_by_text("Pine Apartments").first).to_be_visible()
         link("Households")
-        expect(page.get_by_text("Flat A")).to_be_visible()
+        expect(page.get_by_text("Flat 001")).to_be_visible()
         expect(page.get_by_text("Suite 101")).to_have_count(0)
+        page.set_viewport_size({"width": 320, "height": 800})
+        link("Bring over permits")
+        title("Bring over")
+        start = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=2)
+        end = start + timedelta(hours=12)
+        page.set_input_files(
+            "#id_upload",
+            {
+                "name": "permits.csv",
+                "mimeType": "text/csv",
+                "buffer": (
+                    "unit,plate,region,start,end\n"
+                    f"Flat 002,UK-01,UK,{start.isoformat()},{end.isoformat()}"
+                ).encode(),
+            },
+        )
+        press("Preview permits")
+        title("Review your permits")
+        page.get_by_label("I checked the list").check()
+        press("Confirm permits")
+        expect(page.get_by_text("UK01", exact=True)).to_be_visible()
         for width in [320, 390, 768, 1280]:
             page.set_viewport_size({"width": width, "height": 844})
             for label in (

@@ -67,3 +67,30 @@ if (zoneSelect && one("[data-zone]")) {
   changeZone();
   zoneSelect.addEventListener("change", changeZone);
 }
+
+const range = one("#generate-homes");
+if (range) {
+  range.hidden = false;
+  one("#add-range").addEventListener("click", () => {
+    const prefix = one("#unit-prefix").value;
+    const first = one("#unit-start").value.trim();
+    const last = one("#unit-end").value.trim();
+    const labels = one("#id_labels");
+    const feedback = one("#range-status");
+    const size = Number(last) - Number(first) + 1;
+    const source = labels.value.trim();
+    if (one("#id_upload").files.length) {
+      feedback.textContent = "Remove the CSV before adding a numbered list.";
+      return;
+    }
+    if (![first,last].every(x => /^\d{1,8}$/.test(x)) || size < 1 ||
+        size + (source ? source.split("\n").length : 0) > 2500) {
+      feedback.textContent = "Use a range of whole numbers in order, up to 2,500 homes per list.";
+      return;
+    }
+    const added = Array.from({length:size}, (_, i) =>
+      prefix + String(Number(first) + i).padStart(first.length, "0"));
+    labels.value = [source, ...added].filter(Boolean).join("\n");
+    feedback.textContent = "Added " + added.length + " to the list. Preview it below.";
+  });
+}

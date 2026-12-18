@@ -1,7 +1,7 @@
 from django.urls import path
 
 from . import management_views as manager
-from . import onboarding, patrol, residents, team, views
+from . import onboarding, patrol, permit_imports, residents, team, views
 
 prefix = "p/<slug:slug>/"
 urlpatterns = [
@@ -33,6 +33,8 @@ urlpatterns = [
     path(prefix + "homes/add/", onboarding.roster, name="roster"),
     path(prefix + "homes/<int:pk>/change/", manager.access_change, name="access_change"),
     path(prefix + "homes/<int:pk>/issue/", residents.assist, name="assist"),
+    path(prefix + "permits/import/", permit_imports.import_permits, name="import_permits"),
+    path(prefix + "permits/sample.csv", permit_imports.sample, name="sample_permits"),
     path(prefix + "permits/<int:pk>/end/", manager.staff_end, name="staff_end"),
     path(prefix + "cases/", manager.incidents, name="incidents"),
     path(prefix + "cases/<int:pk>/", manager.case_detail, name="case"),

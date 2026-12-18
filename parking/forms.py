@@ -232,6 +232,7 @@ class RosterForm(forms.Form):
                 "lot",
                 "unit number",
                 "unit name",
+                "label",
             ]
         )
         matches = [i for i, item in enumerate(header) if item in names]

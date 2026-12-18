@@ -22,7 +22,7 @@
 ## From a blank property to a first patrol
 
 1. Pick a property template. Set the local time zone, maximum concurrent vehicles, guest duration, parking areas, patrol day and incident review policy.
-2. Paste household labels or upload a CSV. Preview skipped duplicates, fix any errors and confirm. Print the public QR sign separately from private access cards.
+2. Generate numbered units, paste household labels or upload a CSV. Preview skipped duplicates, fix any errors and confirm. Print the public QR sign separately from private access cards.
 3. A resident scans the sign, enters a private code and registers, schedules, switches or ends a permit. A one-use guest invitation keeps the household code private.
 4. An agent checks an exact plate and region, logs a visit or empty area, and can submit a documented incident. A search alone does not count as a check.
 5. A manager reviews evidence and corrections. A board viewer sees aggregate coverage. Historical flags never dispatch a tow.
@@ -47,6 +47,6 @@ A local address works on that computer only. For phone access, use an HTTPS depl
 
 Django 5.2, SQLite on one persistent disk, server-rendered pages, small local scripts and no tracking. One installation can manage multiple properties with independent rules and staff. It is designed for a trusted operator and modest traffic. The operator controls the entire database. Separate installations are appropriate for independent organizations.
 
-The current release uses manual plate entry, online checks, manager-assisted recovery and shareable invitation links. It does not perform OCR, automated enforcement, automatic vendor synchronization, billing, email or SMS. Residence lists import from CSV. Moving active permits and historical cases needs a separate validated migration.
+The current release uses manual plate entry, online checks, manager-assisted recovery and shareable invitation links. It does not perform OCR, automated enforcement, automatic vendor synchronization, billing, email or SMS. Import households and [approved active and scheduled permits](docs/guide.md#moving-current-permits) from CSV. Historical incident migration still needs separate validation.
 
 [Product brief](docs/product-brief.md) · [Contributing and tests](CONTRIBUTING.md) · [Apache-2.0](LICENSE)

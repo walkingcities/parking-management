@@ -23,9 +23,26 @@ The installer creates the first account using a private code. This operator can 
 
 1. Choose the nearest template. Confirm the time zone and typical plate region. The templates suggest editable limits. Your approved rules take precedence.
 2. Set vehicle capacity, stay lengths, the review threshold and the start of the patrol day. Each area goes on its own line. Use `Visitor row, 24` for a 24-hour restriction. A permit does not measure how long a vehicle stayed in one place.
-3. Paste one home per line or use [this CSV](households.csv). A CSV with several columns needs a unique header. If the app cannot identify the right column, type its exact heading. It imports only that column. Review duplicates before confirming. A retry skips existing labels. A changed label is treated as a new home.
+3. For numbered units, open **Build a list**, enter a range for each building or floor and edit any exceptions. You can also paste one home per line or use [this CSV](households.csv). A CSV with several columns needs a unique header. If the app cannot identify the right column, type its exact heading. It imports only that column. Review duplicates before confirming. A retry skips existing labels. A changed label is treated as a new home.
 4. Check the preview. **Create property** makes the resident page available. No invitations are sent. Save the private cards immediately, in a protected place. Codes stay visible to the creator for up to 30 minutes, until cleared, sign-out or the next batch. Give a home only its own card.
 5. Check the sign with a phone on mobile data. Every card and sign links to the property page. If you see a local-address warning, finish [hosting](hosting.md) before distributing anything.
+
+## Moving current permits
+
+**Households → Bring over permits** lets you keep approved active and upcoming registrations without requiring residents to start again. Make a backup first. Review the import with the operator responsible for the source data. Obtain an authorized file and keep it private. Use the generated sample for the current time zone and a template. Do not import a sample vehicle into a live installation.
+
+1. Add households first. Match the unit labels to your source. Only capitalization and repeated spaces are ignored. Keep leading zeroes, especially when using a spreadsheet.
+2. Copy **only approved active and scheduled** registrations into a UTF-8 CSV. Remove canceled, declined, unconfirmed or disputed rows and all contact details. Include the five headings below. The importer accepts common alternatives such as `License Plate`, `State` and `Valid Until`. It also recognizes this app’s permit export. Use at most 2,500 rows and 1 MB per file.
+3. Use year-month-day and 24-hour times with minutes in the property’s time zone, or include explicit UTC offsets. Use offsets at daylight-saving transitions. Check the start and end dates, maximum duration, household access, region and any overlaps. If the approved policy has changed, reconcile existing exceptions separately.
+4. Preview before confirming. Compare new and skipped counts with the source. Previously recorded intervals, including canceled ones, stay unchanged. A nonempty `ended` field or an end time in the past excludes the row. If included, a `status` field must indicate active, approved, scheduled, upcoming or valid. Other columns are ignored. Never rely on an unrecognized revocation column to exclude a vehicle.
+5. Confirm within 15 minutes. The app rechecks the entire proposed batch, so a conflicting live booking or change of occupancy can stop the import. If rejected, review the row messages and upload the corrected file. Nothing in that batch is added on failure. Reconcile accepted permits in **Reports → Permit history** and spot-check through Patrol. End a mistakenly imported permit through Households. The original record remains auditable.
+
+```csv
+unit,plate,region,start,end
+Home 101,EXAMPLE1,CA,2030-01-15 09:00,2030-01-15 17:00
+```
+
+The dates illustrate the format. Use actual approved dates. Do not convert historical citations, photos or warnings to permits. Preserve them separately under the property’s retention policy and review the prior history manually before any adverse decision.
 
 ## Before launch
 

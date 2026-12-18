@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% load parking_tags %}
 {% block title %}Households{% endblock %}
 {% block content %}
-<div class="pagehead"><div><div class="eyebrow">{{ total }} registered homes</div><h1>Households</h1></div><a class="button" href="{% url 'roster' site.slug %}">+ Add households</a></div>
+<div class="pagehead"><div><div class="eyebrow">{{ total }} registered homes</div><h1>Households</h1></div><div class="actions"><a class="button outline" href="{% url 'import_permits' site.slug %}">Bring over permits</a><a class="button" href="{% url 'roster' site.slug %}">+ Add households</a></div></div>
 <form class="actions filters" method="get"><input type="search" name="q" value="{{ q }}" aria-label="Find a home or plate" placeholder="Find a home or plate"><button class="outline">Search</button>{% if q %}<a href="?">Clear</a>{% endif %}</form>
 <section class="panel">
 {% for home in rows %}

@@ -24,6 +24,7 @@
 </section>
 <section class="panel">
 <div class="eyebrow">03 · Rehearse</div><h2>Test both sides</h2>
+<p>Switching systems? <a href="{% url 'import_permits' site.slug %}">Bring over current and scheduled permits</a> after checking the roster.</p>
 <ol><li>Open the <a href="{{ portal_url }}">resident page</a> with a test household code.</li>
 <li>Register a sample plate, then check it in <a href="{% url 'patrol' site.slug %}">Patrol</a>. A lookup alone won’t log a visit.</li>
 <li>End the sample permit in Households. <a href="{% url 'team' site.slug %}">Invite your team</a> and confirm the roles before launch.</li></ol>
