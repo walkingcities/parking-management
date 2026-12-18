@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Walking Cities Parking · A guide for your community</title>
+<link rel="icon" href="static/art/mark.svg">
+<style>
+:root{font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#122f31;background:#f7f8f4;--deep:#064e47;--ink:#122f31;--mint:#ddf1e6;--line:#d7e2dc;--accent:#c1ef8b;--soft:#465e5d;--cream:#f7f8f4}
+*{box-sizing:border-box;min-width:0}
+body,h1,h2,h3,p,figure,fieldset,ol,ul{margin:0}
+body{overflow-wrap:anywhere}
+header,main,footer{width:min(1140px,92%);margin:auto}
+header,nav,.brand,.row,.tools,.total,.spread{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.total,.spread{justify-content:space-between}
+header{padding-block:21px;border-bottom:1px solid var(--line)}
+.brand{font-weight:760;letter-spacing:-.035em;line-height:1.15;gap:10px}
+.brand small{display:block;font-size:.8rem;font-weight:500;color:var(--soft);margin-top:2px}
+nav{gap:24px}
+a,button{color:var(--deep);font-weight:650;text-underline-offset:4px}
+button,.button{font:inherit;font-weight:630;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;padding:11px 17px;border:1px solid var(--deep);background:var(--deep);color:white;cursor:pointer;max-width:100%;text-align:center;text-decoration:none;gap:10px}
+.button:hover,button:hover{background:#003831}
+:focus-visible{outline:3px solid #288980;outline-offset:3px}
+nav a{font-size:.86rem;text-decoration:none}
+nav a:hover{text-decoration:underline}
+section{padding-block:50px;border-bottom:1px solid var(--line)}
+.hero,.split{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center}
+.hero{padding-block:52px}
+.hero img{width:100%;display:block;border-radius:26px}
+.eyebrow{color:var(--deep);text-transform:uppercase;font-size:.77rem;font-weight:760;letter-spacing:.11em;margin-bottom:12px}
+h1,h2,h3{font-weight:720;line-height:1.09;letter-spacing:-.043em;text-wrap:balance}
+h1{font-size:clamp(2.5rem,5vw,4.1rem)}
+h1 em{font-family:Georgia,serif;font-weight:500;color:var(--deep)}
+h2{font-size:clamp(1.95rem,3.5vw,2.8rem)}
+h3{font-size:1.35rem}
+p{color:var(--soft)}
+h1+p,h2+p,h3+p,.lede{margin-top:14px}
+.lede{font-size:1.07rem;max-width:59ch}
+.tools,.tabs{margin-top:24px}
+small,.note{font-size:.83rem;color:var(--soft)}
+.tabs{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:18px}
+.tabs button,.light,.dot{color:var(--deep);background:white;border:1px solid var(--line)}
+.tabs button{border-radius:30px;padding:9px 18px;font-size:.93rem}
+.tabs button[aria-pressed=true],.tabs button:hover,.light:hover{background:var(--mint);border-color:var(--deep)}
+.slide{display:grid;grid-template-columns:0.82fr 1.45fr;background:white;border-radius:24px;border:1px solid var(--line);overflow:hidden;align-items:stretch}
+.slide[hidden],[hidden]{display:none!important}
+.caption{padding:clamp(22px,3vw,38px);align-self:center}
+.caption h3{font-size:clamp(1.5rem,2.7vw,2.1rem)}
+.caption p+p{margin-top:16px}
+.illustration{background:#e1ede5;padding:24px 22px 0;display:flex;justify-content:center;overflow:hidden;align-items:flex-start;height:440px}
+.screen{cursor:zoom-in;display:block;width:100%;max-height:100%;padding:0;border:none;border-radius:14px 14px 0 0;overflow:hidden;background:white;box-shadow:0 4px 24px #0a3d361c}
+.screen.phone{width:min(300px,100%);border:6px solid var(--ink);border-radius:26px 26px 0 0}
+.screen img{width:100%;display:block}
+.controls{margin-top:18px}.controls button{font-size:.9rem}.row button{flex:none}
+.split{align-items:start;grid-template-columns:1.14fr .95fr;gap:30px;margin-top:24px}
+.panel{background:white;border:1px solid var(--line);border-radius:22px;padding:clamp(20px,3vw,30px)}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+label{font-weight:620;font-size:.9rem;display:block}
+label small{display:block;font-size:.76rem;font-weight:410;margin-top:5px}
+input[type=number]{font:inherit;font-weight:480;font-size:1rem;width:100%;margin-top:6px;padding:10px 12px;min-height:48px;border:1px solid #afc2b9;border-radius:11px;color:var(--ink);background:white}
+.wide{grid-column:1/-1}
+.output{background:var(--deep);border-color:var(--deep);color:white;padding:32px}
+.output p,.output small{color:#d6ede4}
+.output h3{font-size:1.15rem;letter-spacing:-.01em}
+.output strong{font-size:clamp(2.25rem,4.2vw,3.25rem);letter-spacing:-.04em;color:var(--accent);line-height:1.15;display:block;margin:9px 0}
+.total{padding:13px 0;border-bottom:1px solid #ffffff47;font-size:.95rem}
+.total:first-of-type{margin-top:16px}
+.output .fine{margin-top:20px;font-size:.86rem}
+.callout{padding:14px;background:var(--mint);border-radius:14px;color:var(--deep);margin-top:14px;font-size:.9rem}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:26px 0}
+.steps p,li{font-size:.94rem;color:var(--soft)}
+.steps .panel{padding:24px}
+ol,ul{padding-left:22px}
+li+li,ol,ul{margin-top:10px}
+.checks{display:grid;gap:12px;margin-top:20px}
+.checks label{display:flex;gap:12px;align-items:flex-start;font-size:.95rem;font-weight:490}
+input[type=checkbox]{accent-color:var(--deep);flex:none;margin:3px 0 0;width:20px;height:20px}
+footer{font-size:.85rem;color:var(--soft);padding-block:28px 48px}
+dialog{max-width:min(1200px,95vw);max-height:92vh;border:0;border-radius:15px;padding:0}
+dialog::backdrop{background:#052322bd}
+dialog img{display:block;width:100%;max-width:1198px}
+dialog div{position:sticky;top:0;padding:10px;background:white;border-bottom:1px solid var(--line)}
+dialog button{font-size:.9rem;padding:8px 13px}
+@media(max-width:820px){.hero,.split,.steps{grid-template-columns:1fr;gap:22px}.hero img{max-height:330px;object-fit:cover}.slide{grid-template-columns:1fr}.illustration{height:360px}.hero,section{padding-block:34px}nav{gap:13px}.hero img{border-radius:19px}}
+@media(max-width:560px){:root{font-size:16px}header{padding-block:14px}nav{width:100%;justify-content:space-between}nav a{font-size:.81rem}.formgrid{grid-template-columns:1fr}.illustration{height:300px;padding:15px 12px 0}.tabs button{padding:8px 12px}.output{padding:22px}.tools{gap:12px}.controls small{width:100%}.panel{border-radius:16px}.controls .row{width:100%;justify-content:space-between}.screen.phone{width:230px}label{font-size:.96rem}}
+@media print{@page{margin:14mm}:root{font-size:10.5pt;line-height:1.4;background:white}body{background:white;font-size:10pt}header{margin-bottom:17px;padding:0 0 14px}.hero+section{padding:0}.formgrid{gap:12px}.steps{gap:10px;margin-block:16px}.checks{gap:10px}.checks input{margin-top:1px;height:16px;width:16px}.checks label{font-size:.94rem}li+li,ol{margin-top:6px}.lede{max-width:none}p{orphans:2;widows:2}header,main,footer{width:100%}header nav,.no-print,.hero,.tools,#tour,button,dialog,footer{display:none!important}section{border:0;padding-block:0}h2{font-size:20pt}.formgrid,.split{display:grid;grid-template-columns:1fr 1fr}.steps{grid-template-columns:repeat(3,1fr)}.panel,.steps .panel{padding:12pt}.steps,section{break-inside:avoid}.output,.output p,.output strong,.output small{color:black;background:white}.total{border-bottom:1px solid #bbb}.split{gap:14px}input[type=number]{min-height:0;padding:4px}.panel,.output{box-shadow:none;border:1px solid #aaa}.output strong{font-size:22pt}#start{break-before:page}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><img src="static/art/mark.svg" alt="" width="40" height="40"><span>Walking Cities<small>Parking · Community guide</small></span></div>
+<nav aria-label="Guide"><a href="#tour">Tour</a><a href="#cost">Costs</a><a href="#start">Get started</a><a href="https://github.com/walkingcities/parking-management">GitHub ↗</a></nav>
+</header>
+<main>
+<section class="hero">
+<div><div class="eyebrow">Open source · Pilot edition</div>
+<h1>A simpler way to <em>share parking.</em></h1>
+<p class="lede">Share a permit at home, check a plate on patrol and give your board a clear record of visits. Your property keeps the records when vendors change.</p>
+<div class="tools"><a class="button" href="#tour">Take the tour →</a><a href="#cost">Estimate your costs</a></div>
+</div>
+<img src="static/art/courtyard.svg" alt="Illustrated residential courtyard with marked parking areas">
+</section>
+<section id="tour">
+<div class="eyebrow">01 · Product tour</div><h2>From setup to a board report</h2>
+<p>These are screens from fictional properties. Choose a role and select any image to see the full page.</p>
+<div class="tabs" aria-label="Tour steps" role="group"></div>
+<div id="slides">
+<article class="slide" data-title="Setup"><div class="caption">
+<div class="eyebrow">01 / 05 · Property manager</div>
+<h3>Start with a template</h3>
+<p>Choose the closest property type. Set the local time, guest limits, vehicle limits, patrol days and help contact. Generate a numbered unit list, paste it or import a CSV.</p>
+<p>Preview the roster before saving. Print public QR signs separately from private household cards. Bring over authorized permits after checking the dates.</p>
+</div><div class="illustration"><button class="screen phone"><img src="docs/screens/property.png" alt="Enlarge the setup form for a fictional HOA"></button></div></article>
+<article class="slide" data-title="Resident"><div class="caption">
+<div class="eyebrow">02 / 05 · Resident</div><h3>Keep the current car covered</h3>
+<p>Scan the public sign and enter a household code. When the home is at its limit, switch vehicles now or start another permit at the next available time.</p>
+<p>For guests, share a private one-use link. Residents without a smartphone can call the manager for assisted registration.</p>
+</div><div class="illustration"><button class="screen phone"><img src="docs/screens/permit.png" alt="Enlarge the resident permit and next-opening options"></button></div></article>
+<article class="slide" data-title="Patrol"><div class="caption">
+<div class="eyebrow">03 / 05 · Patrol agent</div><h3>Check a plate on the spot</h3>
+<p>Enter the plate and issuing region. Confirm the area before logging a visit. An empty area can have its own entry. A lookup by itself never counts as a check.</p>
+<p>Inspect the actual parking conditions separately. Record warnings and supporting photos when appropriate. The software never orders a tow.</p>
+</div><div class="illustration"><button class="screen phone"><img src="docs/screens/patrol.png" alt="Enlarge a patrol lookup with a valid permit"></button></div></article>
+<article class="slide" data-title="Manager"><div class="caption">
+<div class="eyebrow">04 / 05 · Property manager</div><h3>See what needs a decision</h3>
+<p>Review open cases and patrol coverage. Correct an incident with an explanation. Verify a resident before replacing an access card.</p>
+<p>Give every agent an individual account. When a contract changes, remove access while keeping the historical records.</p>
+</div><div class="illustration"><button class="screen"><img src="docs/screens/dashboard.png" alt="Enlarge a property manager's overview"></button></div></article>
+<article class="slide" data-title="Board"><div class="caption">
+<div class="eyebrow">05 / 05 · Board reporting</div><h3>Where did patrol log a visit?</h3>
+<p>Review checks, distinct vehicles, empty visits and areas without entries by local patrol day. A missing entry leaves coverage unknown.</p>
+<p>This image shows the manager’s report. A board viewer receives the summary and coverage export. Private reviews, plates, household details and raw records stay restricted.</p>
+</div><div class="illustration"><button class="screen"><img src="docs/screens/report.png" alt="Enlarge the patrol-day report in the manager view"></button></div></article>
+</div>
+<div class="spread controls"><small id="position" aria-live="polite"></small><div class="row"><button class="light" id="back">← Back</button><button id="next">Next →</button></div></div>
+</section>
+<section id="cost">
+<div class="eyebrow">02 · Budget worksheet</div>
+<h2>What would it cost to switch?</h2>
+<p class="lede">Enter a comparable software bill and what it would take to operate your own service. The calculator works in your browser, without sending or saving your figures. Amounts are in US dollars.</p>
+<div class="split">
+<div class="panel formgrid" id="inputs">
+<label class="wide">Current software cost per year<input type="number" id="current" min="0" step="0.01" inputmode="decimal" placeholder="Enter annual cost" value=""><small>Use your renewal quote. Leave out unchanged patrol labor.</small></label>
+<label>Hosting per month<input type="number" id="host" min="0" step="0.01" value="8.25" inputmode="decimal"></label>
+<label>Other services per month<input type="number" id="extras" min="0" step="0.01" value="0" inputmode="decimal"><small>Backups, domain, monitoring, taxes and workspace fees.</small></label>
+<label>Support hours per month<input type="number" id="hours" min="0" step="0.25" value="0" inputmode="decimal"></label>
+<label>Cost per support hour<input type="number" id="rate" min="0" step="0.01" value="0" inputmode="decimal"></label>
+<label class="wide">Change in patrol fees per month<input type="number" id="delta" step="0.01" value="0" inputmode="decimal"><small>Enter just the change in cost. A negative amount means a reduction.</small></label>
+<label class="wide">One-time switching costs<input type="number" id="setup" min="0" step="0.01" value="0" inputmode="decimal"><small>Include any paid development, migration, printing, training, overlap or exit fees.</small></label>
+</div>
+<div><div class="panel output" aria-live="polite">
+<h3>Annual operating cost</h3><strong id="annual"></strong><small>Before any change in the patrol contract</small>
+<div class="total">Yearly difference<b id="yearly"></b></div>
+<div class="total">First year after setup<b id="first"></b></div>
+<div class="total">Five years after setup<b id="five"></b></div>
+<p class="fine" id="message"></p>
+</div>
+<p class="callout" id="warning">Budget for a named person to handle security updates, backups, outages and support. Donated time still has a cost.</p>
+<p class="note lede">Hosting defaults to an example using the <a href="https://render.com/pricing">Render price list</a> checked in December 2026. One $7 service plus 5 GB at $0.25 per GB comes to $8.25 per month. Verify the price, provider terms and workspace requirements before purchase.</p>
+<p class="note lede">The model holds annual rates flat and assumes five full avoided renewals. It includes the patrol fee difference in savings. It excludes inflation and the time value of money.</p>
+<div class="tools"><button id="print">Print worksheet &amp; checklist</button><button class="light" id="reset">Reset</button></div>
+</div>
+</div>
+</section>
+<section id="start">
+<div class="eyebrow">03 · Launch checklist</div>
+<h2>Try it with a fictional property first</h2>
+<div class="steps">
+<div class="panel"><div class="eyebrow">Step 1 · Local demo</div><h3>Start on one computer</h3>
+<ol><li>Get the <a href="https://github.com/walkingcities/parking-management/archive/refs/heads/main.zip">source ZIP</a>, unzip it and start Docker Desktop.</li>
+<li>Open <b>Start Parking.command</b> on Mac or <b>Start Parking.cmd</b> on Windows. On Linux run <code>./start</code>.</li>
+<li>Choose <b>Try a demo</b>. Look up <b>SAMPLE2</b> in <b>CA</b> under Patrol. No account is needed.</li></ol></div>
+<div class="panel"><div class="eyebrow">Step 2 · Hosting</div><h3>Choose who operates it</h3>
+<p>Use a property-controlled account. A <a href="https://github.com/walkingcities/parking-management/blob/main/docs/hosting.md">hosting guide</a> covers paid deployment and self-hosting.</p>
+<p>The local demo works only on its computer. Use a persistent disk and public HTTPS address for phones. Keep the startup code private.</p></div>
+<div class="panel"><div class="eyebrow">Step 3 · Rehearsal</div><h3>Test with your patrol team</h3>
+<p>Use the <a href="https://github.com/walkingcities/parking-management/blob/main/docs/guide.md">manager guide</a> to configure your approved rules. Print a test card, scan a sign, register, switch vehicles and verify each result on a second device.</p>
+<p>Keep the current service authoritative until the pilot passes review.</p></div>
+</div>
+<div class="panel">
+<div class="spread"><h3>Before using real records</h3><small id="progress" role="status"></small></div>
+<div class="checks">
+<label><input type="checkbox">Verify fees, contract notice dates, data export rights, physical signs and warning supplies.</label>
+<label><input type="checkbox">Name two administrators, a technical operator and an after-hours contact. Test two-step sign-in and recovery.</label>
+<label><input type="checkbox">Confirm the rules, special areas, exceptions, warning history and approval process with the responsible people.</label>
+<label><input type="checkbox">Have a first-time manager complete setup unaided. Record the time and any point where they need help.</label>
+<label><input type="checkbox">Test the phone workflows on the actual property. Include guests, a resident without a smartphone and a patrol agent on weak cellular coverage.</label>
+<label><input type="checkbox">Reconcile valid and upcoming permits with the current provider. Check prior cases independently. Agree on a rollback plan.</label>
+<label><input type="checkbox">Verify a protected off-site backup, restore it separately and set evidence retention and deletion procedures.</label>
+</div>
+</div>
+</section>
+</main>
+<footer class="spread"><span>Walking Cities Parking · Open source under Apache 2.0</span><a href="https://github.com/walkingcities/parking-management">View code and guides ↗</a></footer>
+<dialog id="zoom" aria-label="Full product screenshot"><div class="spread"><b id="zoom-title"></b><button id="close">Close ×</button></div><img id="large" alt=""></dialog>
+<script>
+"use strict";
+const one = id => document.getElementById(id);
+const slides = Array.from(document.querySelectorAll(".slide"));
+const zoom = one("zoom");
+let index = 0;
+const tabs = slides.map((slide, number) => {
+  const tab = document.createElement("button");
+  tab.textContent = slide.dataset.title;
+  tab.addEventListener("click", () => show(number));
+  document.querySelector(".tabs").append(tab);
+  const image = slide.querySelector("img");
+  slide.querySelector(".screen").addEventListener("click", () => {
+    one("large").src = image.src;
+    one("large").alt = image.alt.replace("Enlarge ","");
+    one("zoom-title").textContent = slide.dataset.title;
+    zoom.showModal();
+    zoom.scrollTop = 0;
+  });
+  return tab;
+});
+function show(number) {
+  index = (number + slides.length) % slides.length;
+  slides.forEach((slide, i) => {
+    slide.hidden = i !== index;
+    tabs[i].setAttribute("aria-pressed", String(i === index));
+  });
+  one("position").textContent = "Step " + (index + 1) + " of " + slides.length + " · " + slides[index].dataset.title;
+  one("next").textContent = index === slides.length - 1 ? "See costs ↓" : "Next →";
+}
+one("close").addEventListener("click",()=>zoom.close());
+one("back").addEventListener("click", () => show(index - 1));
+one("next").addEventListener("click", () => {
+  if (index === slides.length - 1) {
+    one("cost").scrollIntoView();
+    one("current").focus({preventScroll:true});
+  } else show(index + 1);
+});
+show(0);
+const money = new Intl.NumberFormat("en-US", {style:"currency",currency:"USD",minimumFractionDigits:0,maximumFractionDigits:2});
+const value = id => Number(one(id).value);
+const savings = amount => Math.abs(amount)<0.005 ? "Even" : money.format(Math.abs(amount)) + (amount>0 ? " saved" : " more");
+const fields = [...document.querySelectorAll("#inputs input")];
+function calculate() {
+  const fee = value("current"), labor = value("rate") * value("hours");
+  const annual = 12 * (value("host") + value("extras") + labor);
+  const change = fee - annual - value("delta") * 12;
+  const setup = value("setup");
+  const invalid = fields.some(field => field.validity.badInput || field.validity.rangeUnderflow || Math.abs(Number(field.value)) > 1e9);
+  const compare = one("current").value !== "" && !invalid;
+  one("annual").textContent = invalid ? "Check inputs" : money.format(annual);
+  one("yearly").textContent = compare ? savings(change) : "—";
+  one("first").textContent = compare ? savings(change - setup) : "—";
+  one("five").textContent = compare ? savings(5 * change - setup) : "—";
+  one("warning").textContent = labor > 0
+    ? "Support contributes " + money.format(labor * 12) + " per year. Confirm who will keep the system running during absences."
+    : "This estimate assumes no paid maintenance. Name someone to handle updates, backups, outages and support.";
+  one("message").textContent = invalid ? "Use realistic, nonnegative numbers except for changes in patrol fees."
+    : !compare ? "Enter your current annual fee to compare the options."
+    : change > 0.005 ? "You could spend up to " + money.format(change*5) + " once and break even over five years at these rates."
+    : "The annual operating comparison leaves no margin to recover additional setup expenses.";
+}
+fields.forEach(field => field.addEventListener("input",calculate));
+one("reset").addEventListener("click", () => {fields.forEach(field => field.value=field.defaultValue);calculate()});
+one("print").addEventListener("click", () => window.print());
+calculate();
+const checks = [...document.querySelectorAll(".checks input")];
+function progress() {one("progress").textContent=checks.filter(box=>box.checked).length+" of "+checks.length+" complete"}
+checks.forEach(box=>box.addEventListener("change", progress));
+progress();
+</script>
+</body>
+</html>

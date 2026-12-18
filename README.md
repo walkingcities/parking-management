@@ -10,7 +10,7 @@
 
 | What you want | First step |
 |---|---|
-| See the resident, manager and patrol experience | [Follow the illustrated tour](docs/guide.md) |
+| See the experience and estimate costs before installing | Open **Start Here.html** in the unzipped folder for an offline tour, editable budget and printable launch checklist. [Read the manager guide](docs/guide.md) online. |
 | Run the actual demo locally | Download the [ZIP](https://github.com/walkingcities/parking-management/archive/refs/heads/main.zip), unzip it and start Docker Desktop. Open **Start Parking.command** on Mac, **Start Parking.cmd** on Windows, or run `./start` on Linux. Select **Try a demo**. |
 | Put an installation online | [Read the hosting guide](docs/hosting.md) first. The hosted option uses a paid service and persistent disk. |
 | Prepare a pilot | [Manager’s launch checklist](docs/guide.md#before-launch) · [Operations](docs/operations.md) · [Security](SECURITY.md) |
@@ -25,7 +25,7 @@
 2. Generate numbered units, paste household labels or upload a CSV. Preview skipped duplicates, fix any errors and confirm. Print the public QR sign separately from private access cards.
 3. A resident scans the sign, enters a private code and registers, schedules, switches or ends a permit. A one-use guest invitation keeps the household code private.
 4. An agent checks an exact plate and region, logs a visit or empty area, and can submit a documented incident. A search alone does not count as a check.
-5. A manager reviews evidence and corrections. A board viewer sees aggregate coverage. Historical flags never dispatch a tow.
+5. A manager reviews evidence, corrections and shift exceptions. A board viewer can download a coverage report without private details. Historical flags never dispatch a tow.
 
 | Setup | Household | Patrol |
 |---|---|---|

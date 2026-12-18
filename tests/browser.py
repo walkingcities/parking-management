@@ -11,6 +11,7 @@ import urllib.request
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from accessibility import audit, finish_checks
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +24,7 @@ def capture(page, filename):
 
 
 def no_overlap(page):
+    audit(page)
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), page.title()
     assert page.evaluate("""[...document.querySelectorAll('.tabs a')].every(a =>
         a.getBoundingClientRect().width + 1 >= a.scrollWidth)"""), "Collapsed navigation"
@@ -257,6 +259,7 @@ def run(server, code):
             ):
                 link(label)
                 no_overlap(page)
+        finish_checks()
         assert not errors, errors
         print("Incident upload/review, second property, and all staff views at four widths passed.")
         browser.close()

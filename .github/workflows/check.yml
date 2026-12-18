@@ -20,5 +20,11 @@ jobs:
       - run: uv run python manage.py test --noinput
       - run: uv run python tests/roundtrip.py
       - run: uv run playwright install --with-deps chromium
-      - run: uv run python tests/browser.py
+      - run: npm ci --prefix tests --ignore-scripts --no-audit --no-fund
+      - name: Verify workflows, guide and accessibility
+        env:
+          AXE_SCRIPT: tests/node_modules/axe-core/axe.min.js
+        run: |
+          uv run python tests/browser.py
+          uv run python tests/tour.py
       - run: docker compose up -d --wait --build && curl -fsS http://127.0.0.1:8000/healthz/

@@ -19,7 +19,7 @@
     {% if request.user.is_authenticated %}
       {% if is_manager %}<button type="button" class="nav-toggle small quiet" aria-controls="property-nav" aria-expanded="false" hidden>Menu <span aria-hidden="true">☰</span></button><a class="button small quiet hide-mobile" href="{% url 'resident' site.slug %}">Resident view ↗</a>{% endif %}
       {% if site and not role %}<a class="button small quiet" href="{% url 'console' %}">Staff view</a>{% endif %}
-      <details class="account"><summary aria-label="Staff account"><span class="avatar">{{ request.user.first_name|first|upper }}</span> <span class="hide-mobile">{{ request.user.first_name }}</span>⌄</summary>
+      <details class="account"><summary aria-label="{{ request.user.first_name|first|upper }} {{ request.user.first_name }} · Staff account"><span class="avatar">{{ request.user.first_name|first|upper }}</span> <span class="hide-mobile">{{ request.user.first_name }}</span>⌄</summary>
         <div class="dropdown">
         {% if is_manager %}<a href="{% url 'resident' site.slug %}">Resident view ↗</a>{% endif %}
         {% if not request.user.parking.demo_until %}<a href="{% url 'console' %}?all=1">My properties</a>

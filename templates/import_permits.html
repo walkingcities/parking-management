@@ -10,7 +10,7 @@
 <p>Nothing has been added yet. Check each plate, household and date. Times shown in {{ site.tz }}.</p>
 {% if preview.duplicates %}<details><summary>{{ preview.duplicates|length }} duplicate or previously recorded</summary><p>Skipped rows {{ preview.duplicates|join:", " }}. Ended permits stay ended.</p></details>{% endif %}
 {% if preview.past %}<details><summary>{{ preview.past|length }} ended or expired</summary><p>Skipped rows {{ preview.past|join:", " }}.</p></details>{% endif %}
-{% if nonce %}<div class="chips import-list">{% for permit in preview.items %}<article class="row"><div class="split"><strong>{{ permit.home.label }}</strong><span class="plate">{{ permit.plate }} · {{ permit.region }}</span></div>
+{% if nonce %}<div class="chips import-list" role="region" aria-label="Permits to import" tabindex="0">{% for permit in preview.items %}<article class="row"><div class="split"><strong>{{ permit.home.label }}</strong><span class="plate">{{ permit.plate }} · {{ permit.region }}</span></div>
 <small>{{ permit.start|when }} to {{ permit.end|when }}</small></article>{% endfor %}</div>
 <label class="checkbox"><input type="checkbox" name="approved" required> <span>I checked the list against the source and confirmed these permits are authorized.</span></label>
 <small>Confirm within 15 minutes. We’ll check for new conflicts before saving the whole batch.</small>{% endif %}

@@ -1,5 +1,5 @@
 <h2>{{ roster.units|length }} new household{{ roster.units|length|pluralize }}</h2>
 {% if roster.duplicates %}<p class="notice warn">Duplicate rows skipped: {{ roster.duplicates|join:", " }}</p>{% endif %}
 {% if roster.skipped %}<p class="notice">{{ roster.skipped }} existing household{{ roster.skipped|pluralize }} will keep their current codes and permits.</p>{% endif %}
-<div class="chips">{% for label in roster.units %}<span class="pill neutral">{{ label }}</span>{% endfor %}</div>
+<div class="chips" role="region" aria-label="Households to add" tabindex="0">{% for label in roster.units %}<span class="pill neutral">{{ label }}</span>{% endfor %}</div>
 <p class="hint">Each new home gets its own private access code. Print or save the cards right after setup.</p>
