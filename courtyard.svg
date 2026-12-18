@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" fill="none">
+  <defs>
+    <pattern id="grain" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.1" fill="#489478" opacity=".18"/></pattern>
+    <g id="tree">
+      <ellipse cx="9" cy="8" rx="27" ry="24" fill="#064843" opacity=".15"/>
+      <circle r="26" fill="#277e60"/><circle cx="-4" cy="-3" r="22" fill="#4ba96e"/>
+      <path d="M-20 -5q4-12 16-13" stroke="#84d48b" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="car">
+      <rect x="3" y="5" width="43" height="87" rx="14" fill="#102f37" opacity=".22"/>
+      <rect width="42" height="86" rx="13" fill="currentColor"/>
+      <path d="M6 23q14-6 30 0l-4 14H10zM7 69l3-9h22l3 9q-13 5-28 0zM4 30l4 9v19l-4 6zM38 30l-4 9v19l4 6z" fill="#204653"/>
+      <path d="M8 6h6m14 0h6" stroke="white" stroke-width="4" stroke-linecap="round"/>
+      <path d="M7 80h6m16 0h6" stroke="#d04e38" stroke-width="4" stroke-linecap="round"/>
+      <path d="M11 41h20" stroke="white" stroke-width="2" opacity=".5"/>
+    </g>
+    <g id="house">
+      <rect x="8" y="8" width="140" height="90" rx="5" fill="#1d5547" opacity=".16"/>
+      <rect width="140" height="90" rx="4" fill="#fffcf0"/>
+      <path d="M5 5h130l-26 40H31z" fill="#f7bb91"/><path d="m5 85 26-40h78l26 40z" fill="#d98864"/>
+      <path d="M5 5l26 40L5 85zM135 5l-26 40 26 40z" fill="#eba27e"/>
+      <rect x="40" y="12" width="12" height="13" fill="#ffedcf"/>
+    </g>
+    <clipPath id="block"><rect width="520" height="520" rx="32"/></clipPath>
+  </defs>
+  <g clip-path="url(#block)">
+    <rect width="520" height="520" fill="#c9e8c9"/>
+    <rect width="520" height="520" fill="url(#grain)"/>
+    <g transform="rotate(-23 260 260)">
+      <path d="M-80 390H610M60 382V-110M470 385V-110" stroke="#fbfae9" stroke-width="128" stroke-linejoin="round"/>
+      <path d="M-80 390H610M60 400V-110M470 400V-110" stroke="#789699" stroke-width="88"/>
+      <path d="M-80 390H610M60 334V-110M470 334V-110" stroke="#fff" stroke-width="3" stroke-dasharray="25 19"/>
+      <path d="M250 390V212" stroke="#789699" stroke-width="78"/>
+      <rect x="137" y="170" width="254" height="151" rx="15" fill="#67888d"/>
+      <path d="M141 212h244M146 217v97m59-97v97m59-97v97m59-97v97m59-97v97" stroke="#eef3e2" stroke-width="3"/>
+      <use href="#car" x="154" y="223" color="#ffab61"/><use href="#car" x="272" y="223" color="#f8f6e6"/><use href="#car" x="331" y="223" color="#215c5d"/>
+      <rect x="211" y="221" width="46" height="91" rx="6" fill="#bcf395" stroke="#fff" stroke-width="2" stroke-dasharray="6 3"/>
+      <use href="#house" x="116" y="30"/><use href="#house" x="275" y="30"/><use href="#house" x="4" y="491"/><use href="#house" x="182" y="491"/><use href="#house" x="349" y="491"/>
+      <use href="#tree" x="132" y="152"/><use href="#tree" x="395" y="144"/><use href="#tree" x="393" y="324"/><use href="#tree" x="129" y="332"/><use href="#tree" x="150" y="479"/><use href="#tree" x="358" y="476"/>
+      <use href="#tree" x="-26" y="250"/><use href="#tree" x="-29" y="184"/><use href="#tree" x="556" y="285"/>
+      <path d="M42 354v72m11-72v72m11-72v72m11-72v72m374-72v72m11-72v72m11-72v72m11-72v72" stroke="white" stroke-width="6"/>
+    </g>
+    <ellipse cx="240" cy="277" rx="17" ry="6" fill="#064843" opacity=".2"/>
+    <path d="M240 276c-12-16-47-53-47-85a47 47 0 0 1 94 0c0 32-35 69-47 85Z" fill="#084f49" stroke="white" stroke-width="5"/>
+    <path d="M229 213v-42h15a13 13 0 0 1 0 26h-15" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+</svg>
