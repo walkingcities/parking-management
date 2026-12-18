@@ -1,5 +1,6 @@
 """Self-contained release smoke test. Only uses ephemeral local data and loopback."""
 
+import json
 import os
 import secrets
 import socket
@@ -29,6 +30,38 @@ def no_overlap(page):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), page.title()
     assert page.evaluate("""[...document.querySelectorAll('.tabs a')].every(a =>
         a.getBoundingClientRect().width + 1 >= a.scrollWidth)"""), "Collapsed navigation"
+
+
+def demo_settings_file(browser):
+    """Export the pending setup before starting it, then feed the download to Django."""
+    dist = ROOT / "demo" / "dist"
+    expected = dict(
+        format="walkingcities-1", kind="hoa", homes=5, capacity=1, hours=23, zones=["Visitor lot"]
+    )
+    if not (dist / "index.html").exists() and not os.environ.get("CI"):
+        return json.dumps(expected).encode()
+    page = browser.new_page(viewport={"width": 375, "height": 812})
+    page.set_default_timeout(5000)
+    for name in ("main.js", "main.css", "courtyard.svg", "favicon.svg", "index.html"):
+        page.route(
+            "http://127.0.0.1/practice/" + name + "*",
+            lambda route, *, filename=name: route.fulfill(path=dist / filename),
+        )
+    page.goto("http://127.0.0.1/practice/index.html")
+    page.get_by_role("button", name="Set up", exact=True).click()
+    page.get_by_label("How many homes?").fill("5")
+    page.get_by_role("button", name="Continue").click()
+    page.get_by_label("Guest invitation limit in hours").fill("23")
+    for area in ["Courtyard", "Garden gate", "North row"]:
+        page.get_by_label(area).uncheck()
+    page.get_by_label("Visitor lot").check()
+    page.get_by_role("button", name="Continue").click()
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Save settings").click()
+    content = download.value.path().read_bytes()
+    assert json.loads(content) == expected
+    page.close()
+    return content
 
 
 def run(server, code):
@@ -95,7 +128,7 @@ def run(server, code):
             {
                 "name": "parking-settings.json",
                 "mimeType": "application/json",
-                "buffer": b'{"format":"walkingcities-1","kind":"hoa","homes":5,"capacity":1,"hours":23,"zones":["Visitor lot"]}',
+                "buffer": demo_settings_file(browser),
             },
         )
         press("Load settings")

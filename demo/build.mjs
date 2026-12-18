@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { build } from "esbuild";
 import { cpSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 rmSync("dist", { recursive: true, force: true });
@@ -20,3 +21,12 @@ await build({
   },
   banner: { js: "/*! See licenses.txt for third-party notices. */" },
 });
+
+const page = "dist/index.html";
+const html = readFileSync(page, "utf8").replace(/main\.(js|css)/g, (file) => {
+  const digest = createHash("sha256")
+    .update(readFileSync("dist/" + file))
+    .digest("hex");
+  return file + "?v=" + digest.slice(0, 12);
+});
+writeFileSync(page, html);

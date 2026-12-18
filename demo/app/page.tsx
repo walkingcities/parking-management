@@ -259,7 +259,13 @@ export default function App() {
   const confirmEnd = modal === "end";
   function exportPlan() {
     const file = new Blob(
-      [JSON.stringify({ format: "walkingcities-1", ...c }, null, 2)],
+      [
+        JSON.stringify(
+          { format: "walkingcities-1", ...options.parse(config) },
+          null,
+          2,
+        ),
+      ],
       { type: "application/json" },
     );
     const a = document.createElement("a");
