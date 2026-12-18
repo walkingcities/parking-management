@@ -137,6 +137,7 @@ def write_tables(archive, site, actor, images):
                 "name",
                 "kind",
                 "contact",
+                "map_url",
                 "tz",
                 "region",
                 "capacity",

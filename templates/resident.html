@@ -14,7 +14,8 @@
 <div class="actions">
 {% if permit.start <= now %}<a class="button outline small" href="{% url 'switch' site.slug permit.pk %}">Switch vehicle</a>{% endif %}
 <form method="post" action="{% url 'end' site.slug permit.pk %}" data-confirm="End the permit for {{ permit.plate }}? This change takes effect immediately.">{% csrf_token %}<button class="text danger">{% if permit.start > now %}Cancel booking{% else %}End permit{% endif %}</button></form>
-</div></article>
+</div>
+{% include 'parts/reminder.html' %}</article>
 {% empty %}<p>No active or upcoming permits. Add your vehicle or send a guest a private invitation.</p>{% endfor %}
 <div class="stack space-bottom">
 {% if full %}<small>All permits are in use. Switch a vehicle now or find the next opening.</small>{% endif %}

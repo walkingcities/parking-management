@@ -21,7 +21,7 @@
 
 The installer creates the first account using a private code. This operator can add properties via the account menu → **My properties**. Invited managers control only their assigned property.
 
-1. Choose the nearest template. Confirm the time zone and typical plate region. The templates suggest editable limits. Your approved rules take precedence.
+1. Choose the nearest template. Confirm the time zone and typical plate region. If you have a parking map approved for public use, add its HTTPS link. It appears with the rules on the resident and patrol pages. The templates suggest editable limits. Your approved rules take precedence.
 2. Set vehicle capacity, stay lengths, the review threshold and the start of the patrol day. Each area goes on its own line. Use `Visitor row, 24` for a 24-hour restriction. A permit does not measure how long a vehicle stayed in one place.
 3. For numbered units, open **Build a list**, enter a range for each building or floor and edit any exceptions. You can also paste one home per line or use [this CSV](households.csv). A CSV with several columns needs a unique header. If the app cannot identify the right column, type its exact heading. It imports only that column. Review duplicates before confirming. A retry skips existing labels. A changed label is treated as a new home.
 4. Check the preview. **Create property** makes the resident page available. No invitations are sent. Save the private cards immediately, in a protected place. Codes stay visible to the creator for up to 30 minutes, until cleared, sign-out or the next batch. Give a home only its own card.
@@ -68,6 +68,8 @@ In **Settings**, select expected weekdays based on when a shift starts. For a Mo
 **All permits in use.** Choose **Switch vehicle** to replace an active permit now. Choose **Schedule another vehicle** to keep current coverage. The app offers the next continuous household opening for the displayed length of stay, including any future reservations. Confirm the exact start on the form. If availability changes before confirmation, review the new time and try again.
 
 **No smartphone.** A manager verifies the caller and chooses **Households → Register on behalf of home**. Share the exact start and end time with the caller.
+
+**Expiry reminder.** Residents and guests can add an event to their calendar using **Add an expiry reminder**. Open the file, verify the end time and check how your calendar handles alerts. The file requests a 15-minute alert and contains no plate, address, property name or code. Delete an old reminder if you switch or cancel. The app does not send an email or text.
 
 **Lost code.** After verifying identity, use **Replace code**. This revokes active household sessions and invitations. Current permits continue. **Pause access** blocks new activity. **Process move-out** ends current and scheduled permits too.
 

@@ -18,6 +18,8 @@
 {% include 'parts/field.html' with field=form.name %}
 <div class="grid2">{% include 'parts/field.html' with field=form.tz %}{% include 'parts/field.html' with field=form.region %}</div>
 {% include 'parts/field.html' with field=form.contact %}
+<details {% if form.map_url.value or form.map_url.errors %}open{% endif %}><summary>Add a parking map</summary>
+<div class="spaced">{% include 'parts/field.html' with field=form.map_url %}</div></details>
 {% if not saved and not form.is_bound %}<span id="detect-zone" hidden></span>{% endif %}
 {% elif step == 2 %}
 <h1>Set the parking rules</h1><p>Check these suggestions against the approved rules for {{ draft.profile.name }}.</p>
@@ -31,6 +33,7 @@
 <div class="subpanel">
 <div class="split"><h2>Property</h2><a href="{% url 'setup' 1 %}">Edit property</a></div>
 <p>{{ draft.profile.tz }} · {{ draft.profile.contact }}</p>
+{% if draft.profile.map_url %}<a href="{{ draft.profile.map_url }}" rel="noreferrer noopener" target="_blank">Check public map ↗</a>{% endif %}
 <div class="split"><h2>Policy</h2><a href="{% url 'setup' 2 %}">Edit rules</a></div>
 <p>{{ draft.policy.capacity }} vehicle{{ draft.policy.capacity|pluralize }} per home · Permits up to {{ draft.policy.max_hours|duration }} · Guest links up to {{ draft.policy.guest_hours|duration }}</p>
 <p>Review at {{ draft.policy.threshold }} incident{{ draft.policy.threshold|pluralize }} in {{ draft.policy.months }} month{{ draft.policy.months|pluralize }}. Patrol days start at {{ draft.policy.shift_hour }}:00.</p>

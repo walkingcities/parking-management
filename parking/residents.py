@@ -1,13 +1,14 @@
 import secrets
-from datetime import timedelta
+from datetime import UTC, timedelta
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from .access import allow_household, origin, remote, resident_home, scoped
 from .forms import PermitForm
@@ -254,3 +255,43 @@ def receipt(request, slug):
     return render(
         request, "receipt.html", {"permit": permit, "zones": request.site.zones.filter(active=True)}
     )
+
+
+@scoped(demo_guest=True)
+@require_GET
+def reminder(request, slug, pk):
+    permit = get_object_or_404(unexpired(request.site), pk=pk)
+    home = resident_home(request)
+    if not (home and home.pk == permit.home_id) and request.session.get("receipt") != permit.pk:
+        raise Http404
+
+    def utc(value):
+        return value.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+    # Do not put a plate, address, link or access code on a potentially shared calendar.
+    identifier = digest("calendar", str(permit.request_id))[:32]
+    fields = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Walking Cities//Parking//EN",
+        "BEGIN:VEVENT",
+        f"UID:{identifier}@parking.invalid",
+        f"DTSTAMP:{utc(timezone.now())}",
+        f"DTSTART:{utc(permit.end)}",
+        f"DTEND:{utc(permit.end + timedelta(minutes=5))}",
+        "CLASS:PRIVATE",
+        "TRANSP:TRANSPARENT",
+        f"SUMMARY:Parking permit {permit.pk} expires",
+        "DESCRIPTION:Check the resident portal for changes or cancellations.",
+        "BEGIN:VALARM",
+        "ACTION:DISPLAY",
+        "TRIGGER:-PT15M",
+        "DESCRIPTION:Parking permit expires in 15 minutes",
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR",
+        "",
+    ]
+    response = HttpResponse("\r\n".join(fields), content_type="text/calendar; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="parking-expiry.ics"'
+    return response

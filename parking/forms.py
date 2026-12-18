@@ -1,6 +1,7 @@
 import csv
 import io
 import uuid
+from urllib.parse import urlsplit
 from zoneinfo import available_timezones
 
 from django import forms
@@ -108,6 +109,22 @@ class ProfileForm(forms.Form):
         max_length=140,
         help_text="Use a public office phone or email. This appears on signs and the resident page.",
     )
+
+    map_url = forms.URLField(
+        label="Public parking map link (optional)",
+        required=False,
+        max_length=500,
+        assume_scheme="https",
+        help_text="Use a public HTTPS link your community approves. Leave out names and private access codes.",
+    )
+
+    def clean_map_url(self):
+        url = self.cleaned_data["map_url"]
+        if url:
+            parsed = urlsplit(url)
+            if parsed.scheme != "https" or parsed.username is not None:
+                raise ValidationError("Use a public HTTPS address without sign-in details.")
+        return url
 
     def clean_region(self):
         value = normalize(self.cleaned_data["region"])

@@ -17,6 +17,7 @@ class Property(models.Model):
     kind = models.CharField(max_length=24, default="hoa")
     tz = models.CharField(max_length=70)
     contact = models.CharField(max_length=140)
+    map_url = models.URLField(blank=True, max_length=500)
     rules = models.TextField(blank=True)
     region = models.CharField(max_length=12, blank=True)
     capacity = models.PositiveSmallIntegerField(default=1)

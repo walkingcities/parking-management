@@ -18,7 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
-from .forms import PermitForm, RosterForm
+from .forms import PermitForm, ProfileForm, RosterForm
 from .models import (
     Check,
     GuestLink,
@@ -190,6 +190,11 @@ class FirstRun(TestCase):
         self.assertEqual(Property.objects.count(), 0)
         self.assertEqual(User.objects.count(), 0)
 
+    def test_map_requires_a_public_secure_url(self):
+        for value in ("http://example.org/map", "https://user@example.org/map", "file:///private"):
+            self.assertFalse(ProfileForm({**PROFILE, "map_url": value}).is_valid())
+        self.assertTrue(ProfileForm({**PROFILE, "map_url": "https://example.org/map"}).is_valid())
+
     def test_bad_imports(self):
         for s in (
             b"unit\n",
@@ -271,6 +276,28 @@ class ParkingTests(TestCase):
             self.client.post(self.url("end", Permit.objects.get().pk)).status_code, 302
         )
         self.assertFalse(active(self.site).exists())
+
+    def test_private_calendar_excludes_credentials_and_vehicle_details(self):
+        self.resident()
+        permit = self.issue("EXACT22")
+        route = self.url("reminder", permit.pk)
+        self.assertEqual(Client().get(route).status_code, 404)
+        response = self.client.get(route)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/calendar", response["Content-Type"])
+        lines = response.content.decode().split("\r\n")
+        self.assertIn("DTSTART:" + permit.end.strftime("%Y%m%dT%H%M%SZ"), lines)
+        self.assertIn("TRIGGER:-PT15M", lines)
+        for secret in (
+            permit.plate,
+            self.home.label,
+            self.cards[0][1],
+            self.site.name,
+            str(permit.request_id),
+        ):
+            self.assertNotIn(secret.encode(), response.content)
+        self.client.post(self.url("end", permit.pk))
+        self.assertEqual(self.client.get(route).status_code, 404)
 
     def test_idempotent_replay_and_switch_rollback(self):
         data = vehicle()
@@ -377,6 +404,9 @@ class ParkingTests(TestCase):
         self.assertEqual(visitor.post(link, vehicle(hours=6)).status_code, 200)
         self.assertFalse(Permit.objects.exists())
         self.assertContains(visitor.post(link, vehicle(), follow=True), "Permit confirmed")
+        self.assertEqual(
+            visitor.get(self.url("reminder", Permit.objects.get().pk)).status_code, 200
+        )
         self.assertEqual(visitor.get(link).status_code, 410)
         self.home.invites.create(
             digest=digest("guest", "past"),

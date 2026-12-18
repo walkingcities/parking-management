@@ -1,6 +1,6 @@
 {% load parking_tags %}
 <div class="rules">
-<h3>Parking rules</h3>
+<div class="split"><h3>Parking rules</h3>{% if site.map_url %}<a href="{{ site.map_url }}" target="_blank" rel="noreferrer noopener">Parking map ↗</a>{% endif %}</div>
 <p>{{ site.capacity }} active vehicle{{ site.capacity|pluralize }} per home. A permit doesn’t reserve a space. Follow posted signs and time limits.</p>
 {% for zone in zones %}<div class="split"><strong>{{ zone.name }}</strong><span>{{ zone.hours|duration }}</span></div>{% endfor %}
 {% if site.rules %}<p class="pre">{{ site.rules }}</p>{% endif %}

@@ -95,6 +95,8 @@ def run(server, code):
         fill("region", "NY")
         fill("contact", "Front desk · office@example.org")
         capture(page, "property.png")
+        page.get_by_text("Add a parking map").click()
+        fill("map_url", "https://example.org/parking")
         press("Continue")
         title("Set the parking rules")
         fill("areas", "West garden\nVisitor court, 8")
@@ -149,6 +151,16 @@ def run(server, code):
         expect(resident.get_by_text("JUN123")).to_be_visible()
         no_overlap(resident)
         capture(resident, "permit.png")
+        expect(resident.get_by_role("link", name="Parking map")).to_have_attribute(
+            "href", "https://example.org/parking"
+        )
+        resident.get_by_text("Add an expiry reminder").click()
+        with resident.expect_download() as saved:
+            resident.get_by_text("Download calendar file").click()
+        reminder = saved.value.path().read_bytes()
+        assert b"TRIGGER:-PT15M" in reminder and b"JUN123" not in reminder
+        if ARTIFACTS:
+            (Path(ARTIFACTS) / "test-calendar.ics").write_bytes(reminder)
         link("Patrol")
         fill("plate", "JUN123")
         press("Look up plate")

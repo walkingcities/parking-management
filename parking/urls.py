@@ -24,6 +24,7 @@ urlpatterns = [
     path(prefix + "invite/", residents.invite_guest, name="invite_guest"),
     path(prefix + "revoke/<int:pk>/", residents.revoke_guest, name="revoke_guest"),
     path(prefix + "guest/<str:token>/", residents.redeem, name="redeem"),
+    path(prefix + "permits/<int:pk>/expiry.ics", residents.reminder, name="reminder"),
     path(prefix + "receipt/", residents.receipt, name="receipt"),
     path(prefix + "patrol/", patrol.patrol, name="patrol"),
     path(prefix + "manage/", manager.dashboard, name="dashboard"),
