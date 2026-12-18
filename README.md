@@ -2,7 +2,9 @@
 
 [![Check](https://github.com/walkingcities/parking-management/actions/workflows/check.yml/badge.svg)](https://github.com/walkingcities/parking-management/actions/workflows/check.yml) [![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-**Self-hosted parking for HOAs, condos, apartments and their patrol partners.** A household can share a permit, an officer can check a plate on a phone, and a board can see where patrols went. A property controls its own records, even when its contractor changes. Download a private handoff ZIP with optional verified evidence photos.
+**Self-hosted parking for HOAs, condos, apartments and their patrol partners.** A household can share a permit, an officer can check a plate on a phone, and a board can see where agents logged visits. A property controls its own records, even when its contractor changes. Download a private handoff ZIP with optional verified evidence photos.
+
+**[Download the illustrated guide and cost calculator](https://github.com/walkingcities/parking-management/releases/download/v0.1.0/Parking-Guide.html)** · [Get the app](https://github.com/walkingcities/parking-management/releases/download/v0.1.0/Walking-Cities-Parking.zip) · [Pilot release notes and checksums](https://github.com/walkingcities/parking-management/releases/tag/v0.1.0)
 
 ![A fictional property with its permits, patrol checks, review queue and coverage](docs/screens/dashboard.png)
 
@@ -10,8 +12,8 @@
 
 | What you want | First step |
 |---|---|
-| See the experience and estimate costs before installing | Open **Start Here.html** in the unzipped folder for an offline tour, editable budget and printable launch checklist. [Read the manager guide](docs/guide.md) online. |
-| Run the actual demo locally | Download the [ZIP](https://github.com/walkingcities/parking-management/archive/refs/heads/main.zip), unzip it and start Docker Desktop. Open **Start Parking.command** on Mac, **Start Parking.cmd** on Windows, or run `./start` on Linux. Select **Try a demo**. |
+| See the experience and estimate costs before installing | Open the downloaded **Parking-Guide.html** in a browser for an offline tour, editable budget and printable launch checklist. The ZIP includes the same guide as **Start Here.html**. [Read the manager guide](docs/guide.md) online. |
+| Run the actual demo locally | Download the [ZIP](https://github.com/walkingcities/parking-management/releases/download/v0.1.0/Walking-Cities-Parking.zip), unzip it and start Docker Desktop. Open **Start Parking.command** on Mac, **Start Parking.cmd** on Windows, or run `./start` on Linux. Select **Try a demo**. |
 | Put an installation online | [Read the hosting guide](docs/hosting.md) first. The hosted option uses a paid service and persistent disk. |
 | Prepare a pilot | [Manager’s launch checklist](docs/guide.md#before-launch) · [Pilot exercises](docs/pilot.md) · [Operations](docs/operations.md) · [Security](SECURITY.md) |
 
