@@ -2,8 +2,12 @@
 {% block title %}Patrol reports{% endblock %}
 {% block content %}
 <div class="pagehead">
-<div><div class="eyebrow">Since {{ since|when }}</div><h1>Patrol reports</h1></div>
-<div class="actions tight noprint"><a class="chip {% if days == 7 %}selected{% endif %}" href="?days=7">7 days</a><a class="chip {% if days == 14 %}selected{% endif %}" href="?days=14">14 days</a><a class="chip {% if days == 28 %}selected{% endif %}" href="?days=28">28 days</a><button class="outline small" type="button" data-print="report">Print report</button></div></div>
+<div><div class="eyebrow">{{ site.name }} · {{ days }} days ending {{ ending|date:"M j, Y" }}</div><h1>Patrol reports</h1></div>
+<div class="actions noprint"><a href="{% url 'coverage_csv' site.slug %}?days={{ days }}&amp;end={{ ending|date:'Y-m-d' }}">Coverage CSV ↓</a><button class="outline small" type="button" data-print="report">Print report</button></div></div>
+<form method="get" class="report-filters actions noprint">
+<label>Period<select name="days"><option value="7">7 days</option><option value="14" {% if days == 14 %}selected{% endif %}>14 days</option><option value="28" {% if days == 28 %}selected{% endif %}>28 days</option></select></label>
+<label>Last patrol day<input type="date" required name="end" min="1900-01-01" max="{{ today|date:'Y-m-d' }}" value="{{ ending|date:'Y-m-d' }}"></label>
+<button>Show report</button>{% if ending != today %}<a href="?">Return to today</a>{% endif %}</form>
 <div class="stats">
 <div><small>Vehicle checks</small><b>{{ checks }}</b></div>
 <div><small>Incidents</small><b>{{ incidents }}</b></div>
@@ -13,9 +17,12 @@
 <section class="panel">
 <h2>Coverage by patrol day</h2>
 <p>Each row starts at {{ site.shift_hour }}:00 local time. Empty areas count as visits. A recorded visit doesn’t prove every stall was checked. No record means coverage is unknown.</p>
-<div class="scroll"><table><thead><tr><th>Starting</th><th>Checks</th><th>Distinct vehicles</th><th>Empty areas logged</th><th>Visited</th><th>No record</th></tr></thead>
-<tbody>{% for row in shifts %}<tr><th>{{ row.start|date:"D, M j" }}{% if forloop.first %}<small>In progress</small>{% endif %}</th>
-<td>{{ row.total }}</td><td>{{ row.distinct }}</td><td>{{ row.empty }}</td><td>{{ row.visited|join:", "|default:"—" }}</td><td>{{ row.unknown|join:", "|default:"—" }}</td></tr>{% endfor %}</tbody>
+{% if site.patrol_days %}<p class="notice spaced">{% if expected %}Of {{ expected }} completed shift{{ expected|pluralize }} on the current schedule, <strong>{{ unknown }} had no record</strong> and <strong>{{ partial }} had only some areas logged</strong>. A review or an exception leaves the original counts unchanged.{% else %}No full scheduled patrol days have finished in this period since setup. Check back after your next scheduled shift.{% endif %}</p>{% endif %}
+<small>Dates and gaps use today’s schedule, time zone and active areas. Confirm past agreements separately. Repeat checks count additional observations of the same plate and region within a shift.</small>
+<div class="scroll"><table class="report-table"><thead><tr><th>Starting</th><th>Checks</th><th>Distinct</th><th>Repeats</th><th>Empty visits</th><th>Visited</th><th>No record</th><th>Flagged</th><th>Review</th></tr></thead>
+<tbody>{% for row in shifts %}<tr><th scope="row">{{ row.start|date:"D, M j" }}{% if row.ongoing %}<small>In progress</small>{% elif row.before_launch %}<small>Before setup</small>{% elif row.expected %}<small>Expected</small>{% endif %}</th>
+<td data-label="Checks">{{ row.total }}</td><td data-label="Distinct vehicles">{{ row.distinct }}</td><td data-label="Repeat checks">{{ row.repeats }}</td><td data-label="Empty visits">{{ row.empty }}</td><td data-label="Visited">{{ row.visited|join:", "|default:"—" }}</td><td data-label="No record">{{ row.unknown|join:", "|default:"—" }}</td><td data-label="Flagged">{{ row.escalations }}{% if row.escalations %}<small>{{ row.reviewed }} reviewed</small>{% endif %}</td>
+<td data-label="Review">{% if is_manager %}<a href="{% url 'shift_review' site.slug row.day|date:'Y-m-d' %}">{{ row.review|default:"Review day" }}</a>{% else %}{{ row.review|default:"—" }}{% endif %}</td></tr>{% endfor %}</tbody>
 </table></div>
 </section>
 {% if is_manager %}
@@ -29,6 +36,7 @@
 <form action="{% url 'export' site.slug 'permits' %}" method="post">{% csrf_token %}<button class="text">Permit history ↓</button></form>
 <form action="{% url 'export' site.slug 'checks' %}" method="post">{% csrf_token %}<button class="text">Patrol checks ↓</button></form>
 <form action="{% url 'export' site.slug 'incidents' %}" method="post">{% csrf_token %}<button class="text">Incidents &amp; photo hashes ↓</button></form>
+<form action="{% url 'export' site.slug 'reviews' %}" method="post">{% csrf_token %}<button class="text">Shift reviews ↓</button></form>
 <form action="{% url 'export' site.slug 'audit' %}" method="post">{% csrf_token %}<button class="text">Activity log ↓</button></form>
 </div></section>
 </div>{% endif %}

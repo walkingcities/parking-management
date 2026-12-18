@@ -54,6 +54,15 @@ The dates illustrate the format. Use actual approved dates. Do not convert histo
 - [ ] Test a backup restore. Agree on a retention period for checks, photos, incidents and exports. Set a review date for that policy.
 - [ ] If replacing an incumbent, compare against it read-only first. Reconcile all active and future permissions and prior incidents before switching. Use one authoritative source at a time. Keep the old process available for rollback.
 
+## Review a patrol invoice
+
+In **Settings**, select expected weekdays based on when a shift starts. For a Monday night shift that runs past midnight, choose Monday. Open **Reports**, select 7, 14 or 28 patrol days, and set the last day of the period. Print or download **Coverage CSV** for the board.
+
+- A search alone adds nothing. One logged vehicle observation, with or without an incident, counts once. The same plate and issuing region seen again that shift is a repeat. An empty visit adds activity in that area without adding a vehicle.
+- The summary compares completed shifts to the current schedule and active area list. It excludes the shift still in progress. Check changes in hours, time zones, agreements and area boundaries separately. An area without a record is unknown. One entry does not establish a complete patrol.
+- Managers choose **Review day** to request follow-up, document an approved exception or record a completed review. Each note stays in manager history. Board viewers see the latest status and aggregate numbers only. A review leaves observations untouched.
+- Agree on expected zones and frequency with the contractor. Check incomplete days against the signed agreement and the contractor’s records before acting. The current report groups one patrol day at a time. It does not certify how many rounds were completed or how long the agent stayed.
+
 ## Day-to-day help
 
 **All permits in use.** Choose **Switch vehicle** to replace an active permit now. Choose **Schedule another vehicle** to keep current coverage. The app offers the next continuous household opening for the displayed length of stay, including any future reservations. Confirm the exact start on the form. If availability changes before confirmation, review the new time and try again.

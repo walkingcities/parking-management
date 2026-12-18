@@ -258,9 +258,11 @@ def demo(request):
         region="CA",
         max_hours=168,
         guest_hours=24,
+        patrol_days=list(range(7)),
         demo_until=expires,
         rules="Use marked stalls only. Keep driveways clear. A permit doesn’t reserve a space.",
     )
+    Property.objects.filter(pk=site.pk).update(created=now - timedelta(days=28))
     Membership.objects.create(user=user, site=site, role="manager")
     save_zones(site, [("Courtyard", None), ("North row", 24), ("Garden gate", 4)])
     cards = add_homes(site, [f"Home {i}" for i in range(101, 113)], "Example")

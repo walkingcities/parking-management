@@ -25,6 +25,7 @@ class Property(models.Model):
     threshold = models.PositiveSmallIntegerField(default=3)
     months = models.PositiveSmallIntegerField(default=12)
     shift_hour = models.PositiveSmallIntegerField(default=18)
+    patrol_days = models.JSONField(default=list, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     demo_until = models.DateTimeField(null=True, blank=True)
 
@@ -175,6 +176,25 @@ class Event(models.Model):
 
     class Meta:
         ordering = ["-at"]
+
+
+class ShiftReview(models.Model):
+    OUTCOMES = [
+        ("follow_up", "Follow up"),
+        ("excused", "Approved exception"),
+        ("checked", "Reviewed"),
+    ]
+    site = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="shift_reviews")
+    shift_start = models.DateTimeField()
+    outcome = models.CharField(max_length=16, choices=OUTCOMES)
+    note = models.TextField()
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT)
+    at = models.DateTimeField(default=timezone.now)
+    request_id = models.UUIDField(unique=True, default=uuid.uuid4)
+
+    class Meta:
+        ordering = ["-at", "-pk"]
+        indexes = [models.Index(fields=["site", "shift_start"])]
 
 
 class Throttle(models.Model):

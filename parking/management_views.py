@@ -1,4 +1,5 @@
 import csv
+from datetime import date
 
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -10,8 +11,18 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .access import current_cards, origin, scoped, store_cards
-from .models import Check, Incident, Permit
-from .services import active, cases, change_access, log, shift_report, unexpired
+from .forms import ShiftReviewForm
+from .models import Check, Incident, Permit, ShiftReview
+from .services import (
+    active,
+    cases,
+    change_access,
+    current_shift_day,
+    log,
+    shift_report,
+    shift_start,
+    unexpired,
+)
 
 
 def page(request, query, n=30):
@@ -138,13 +149,30 @@ def case_detail(request, slug, pk):
     return render(request, "case.html", {"case": case, "history": history[:15]})
 
 
+def report_filter(site, request):
+    days = {"7": 7, "14": 14, "28": 28}.get(request.GET.get("days"), 7)
+    today = current_shift_day(site)
+    try:
+        ending = date.fromisoformat(request.GET["end"]) if request.GET.get("end") else today
+        if ending < date(1900, 1, 1) or ending > today:
+            raise ValueError
+    except ValueError as exc:
+        raise Http404 from exc
+    return days, ending, today
+
+
 @scoped("manager", "board")
 def reports(request, slug):
     site = request.site
-    days = {"7": 7, "14": 14, "28": 28}.get(request.GET.get("days"), 7)
-    shifts = shift_report(site, days)
+    days, ending, today = report_filter(site, request)
+    shifts = shift_report(site, days, ending)
     since = shifts[-1]["start"]
-    rows = cases(site).filter(observation__observed__gte=since)
+    rows = cases(site).filter(
+        observation__observed__gte=since,
+        observation__observed__lt=shifts[0]["end"],
+        observation__observed__lte=timezone.now(),
+    )
+    completed = [r for r in shifts if r["expected"] and not r["ongoing"]]
     return render(
         request,
         "reports.html",
@@ -152,11 +180,100 @@ def reports(request, slug):
             "shifts": shifts,
             "days": days,
             "since": since,
+            "ending": ending,
+            "today": today,
             "checks": sum(day["total"] for day in shifts),
             "incidents": rows.filter(voided=False).count(),
             "warnings": rows.filter(voided=False, delivered=True).count(),
             "voided": rows.filter(voided=True).count(),
+            "expected": len(completed),
+            "unknown": sum(not r["visited"] for r in completed),
+            "partial": sum(bool(r["visited"]) and bool(r["unknown"]) for r in completed),
             "events": site.events.all()[:12] if request.role == "manager" else [],
+        },
+    )
+
+
+@scoped("manager", "board")
+def coverage_csv(request, slug):
+    days, ending, _ = report_filter(request.site, request)
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="coverage-{ending.isoformat()}.csv"'
+    output = csv.writer(response)
+    output.writerow(
+        [
+            "shift_start",
+            "shift_end",
+            "in_progress",
+            "expected_by_current_schedule",
+            "vehicle_checks",
+            "distinct_vehicles",
+            "repeat_checks",
+            "empty_visits",
+            "areas_logged",
+            "areas_without_entry",
+            "incidents",
+            "flagged",
+            "flagged_reviewed",
+            "review_status",
+        ]
+    )
+    for r in shift_report(request.site, days, ending):
+        output.writerow(
+            [
+                r["start"].isoformat(),
+                r["end"].isoformat(),
+                r["ongoing"],
+                r["expected"],
+                r["total"],
+                r["distinct"],
+                r["repeats"],
+                r["empty"],
+                safe_cell(" | ".join(r["visited"])),
+                safe_cell(" | ".join(r["unknown"])),
+                r["incidents"],
+                r["escalations"],
+                r["reviewed"],
+                r["review"],
+            ]
+        )
+    return response
+
+
+@scoped("manager")
+def shift_review(request, slug, day):
+    site = request.site
+    try:
+        chosen = date.fromisoformat(day)
+        if chosen < date(1900, 1, 1) or chosen > current_shift_day(site):
+            raise ValueError
+    except ValueError as exc:
+        raise Http404 from exc
+    start = shift_start(site, chosen)
+    form = ShiftReviewForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            if not site.memberships.filter(user=request.user, role="manager").exists():
+                raise Http404
+            if not ShiftReview.objects.filter(request_id=form.cleaned_data["request_id"]).exists():
+                review = site.shift_reviews.create(
+                    shift_start=start, reviewer=request.user, **form.cleaned_data
+                )
+                log(
+                    site,
+                    request.user,
+                    "Patrol day reviewed",
+                    f"{chosen} · {review.get_outcome_display()}",
+                )
+        messages.success(request, "Review saved. Original patrol records are unchanged.")
+        return redirect("shift_review", slug, chosen.isoformat())
+    return render(
+        request,
+        "shift_review.html",
+        {
+            "form": form,
+            "row": shift_report(site, 1, chosen)[0],
+            "notes": site.shift_reviews.filter(shift_start=start).select_related("reviewer"),
         },
     )
 
@@ -211,6 +328,10 @@ def export(request, slug, kind):
                 "decision",
                 "voided",
             ],
+        ),
+        "reviews": (
+            site.shift_reviews,
+            ["id", "shift_start", "outcome", "note", "reviewer__username", "at"],
         ),
         "audit": (site.events, ["id", "at", "actor", "action", "detail"]),
     }

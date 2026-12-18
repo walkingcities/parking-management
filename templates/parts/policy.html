@@ -6,6 +6,10 @@
 <h2>Patrol &amp; review</h2><p class="hint">Repeat incidents enter a manager’s queue for review. The system never orders a tow.</p>
 <div class="grid2">{% include 'parts/field.html' with field=policy.threshold %}{% include 'parts/field.html' with field=policy.months %}</div>
 {% include 'parts/field.html' with field=policy.shift_hour %}
+<fieldset><legend>{{ policy.patrol_days.label }}</legend>
+<small>Optional. Reports compare the selected weekdays against recorded visits. Choose the day the shift starts.</small>
+<div class="weekdays">{% for option in policy.patrol_days %}<label class="checkbox">{{ option.tag }} {{ option.choice_label }}</label>{% endfor %}</div>
+{{ policy.patrol_days.errors }}</fieldset>
 <hr>
 <h2>Where to park</h2>
 {% include 'parts/field.html' with field=policy.areas %}{% include 'parts/field.html' with field=policy.rules %}

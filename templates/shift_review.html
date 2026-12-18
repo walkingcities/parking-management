@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% load parking_tags %}
+{% block title %}Review a patrol day{% endblock %}
+{% block width %}medium{% endblock %}
+{% block content %}
+<a href="{% url 'reports' site.slug %}?end={{ row.day|date:'Y-m-d' }}" class="back">← Reports</a>
+<h1>Review a patrol day</h1>
+<p>{{ row.start|when }} to {{ row.end|when }}</p>
+<section class="panel">
+<div class="split"><h2>{{ row.total }} vehicle check{{ row.total|pluralize }}</h2>
+{% if row.ongoing %}<span class="pill neutral">In progress</span>{% endif %}</div>
+<p>{{ row.distinct }} distinct vehicle{{ row.distinct|pluralize }} · {{ row.repeats }} repeat check{{ row.repeats|pluralize }} · {{ row.empty }} empty area visit{{ row.empty|pluralize }}</p>
+<p><b>Recorded</b> · {{ row.visited|join:", "|default:"No areas" }}</p>
+<p><b>No record</b> · {{ row.unknown|join:", "|default:"None" }}</p>
+<p>{{ row.incidents }} incident{{ row.incidents|pluralize }} · {{ row.escalations }} flagged · {{ row.reviewed }} of those reviewed</p>
+</section>
+<form method="post" class="panel stack">{% csrf_token %}
+<h2>Document a follow-up</h2>
+<p>Board viewers see only the latest status. Keep names, plates and personal details out of the note. Your review never adds a visit or changes the original counts.</p>
+{% include 'parts/form.html' %}
+<button>Save shift review</button></form>
+{% if notes %}<section class="panel"><h2>Review history</h2>{% for item in notes %}<article class="row"><b>{{ item.get_outcome_display }}</b><p class="pre">{{ item.note }}</p><small>{{ item.reviewer.first_name }} · {{ item.at|when }}</small></article>{% endfor %}</section>{% endif %}
+{% endblock %}

@@ -35,7 +35,7 @@
 <a href="{% url 'homes' site.slug %}" {% if route == 'homes' or route == 'roster' or route == 'assist' or route == 'import_permits' %}aria-current="page"{% endif %}>Households</a>{% endif %}
 {% if role != 'board' %}<a href="{% url 'patrol' site.slug %}" {% if route == 'patrol' %}aria-current="page"{% endif %}>Patrol</a>{% endif %}
 {% if is_manager %}<a href="{% url 'incidents' site.slug %}" {% if route == 'incidents' or route == 'case' %}aria-current="page"{% endif %}>Incidents</a>{% endif %}
-{% if role != 'patrol' %}<a href="{% url 'reports' site.slug %}" {% if route == 'reports' %}aria-current="page"{% endif %}>Reports</a>{% endif %}
+{% if role != 'patrol' %}<a href="{% url 'reports' site.slug %}" {% if route == 'reports' or route == 'shift_review' %}aria-current="page"{% endif %}>Reports</a>{% endif %}
 {% if is_manager %}<a href="{% url 'team' site.slug %}" {% if route == 'team' %}aria-current="page"{% endif %}>Team</a>
 <a href="{% url 'settings' site.slug %}" {% if route == 'settings' %}aria-current="page"{% endif %}>Settings</a>
 <a href="{% url 'kit' site.slug %}" {% if route == 'kit' %}aria-current="page"{% endif %}>Launch kit</a>{% endif %}

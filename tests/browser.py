@@ -95,6 +95,8 @@ def run(server, code):
         press("Continue")
         title("Set the parking rules")
         fill("areas", "West garden\nVisitor court, 8")
+        for checkbox in page.locator("input[name=patrol_days]").all():
+            checkbox.check()
         press("Continue")
         title("Add your households")
         page.set_input_files(
@@ -181,6 +183,16 @@ def run(server, code):
         page.set_viewport_size({"width": 1280, "height": 920})
         link("Reports")
         expect(page.get_by_text("Vehicle checks", exact=True)).to_be_visible()
+        expect(page.get_by_text("No full scheduled patrol days", exact=False)).to_be_visible()
+        capture(page, "report.png")
+        page.get_by_role("link", name="Review day").first.click()
+        title("Review a patrol day")
+        page.locator("#id_outcome").select_option("checked")
+        fill("note", "Synthetic review for the board report")
+        press("Save shift review")
+        expect(
+            page.get_by_text("Synthetic review for the board report", exact=True)
+        ).to_be_visible()
         link("Settings")
         title("Property settings")
         expect(page.locator("#id_areas")).to_have_value("West garden\nVisitor court, 8")

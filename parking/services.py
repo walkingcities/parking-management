@@ -10,7 +10,7 @@ import secrets
 import unicodedata
 import warnings
 from collections import Counter
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 import segno
 from django.conf import settings
@@ -395,31 +395,91 @@ def record(site, user, data, mode):
     return incident
 
 
-def shift_report(site, days=7):
-    today = timezone.localtime(timezone.now(), site.zoneinfo)
-    if today.hour < site.shift_hour:
-        today -= timedelta(days=1)
-    first = (today - timedelta(days=days - 1)).replace(
-        hour=site.shift_hour, minute=0, second=0, microsecond=0
-    )
+def shift_start(site, day):
+    # Fold zero chooses the first occurrence in autumn. The UTC round trip maps
+    # nonexistent local hours to the first corresponding time after a spring gap.
+    local = datetime.combine(day, time(site.shift_hour), site.zoneinfo)
+    return local.astimezone(UTC).astimezone(site.zoneinfo)
+
+
+def current_shift_day(site, now=None):
+    now = now or timezone.now()
+    day = timezone.localtime(now, site.zoneinfo).date()
+    if now.astimezone(UTC) < shift_start(site, day).astimezone(UTC):
+        day -= timedelta(days=1)
+    return day
+
+
+def shift_report(site, days=7, ending=None):
+    now = timezone.now()
+    ending = ending or current_shift_day(site, now)
+    first = ending - timedelta(days=days - 1)
+    boundaries = [shift_start(site, first + timedelta(days=i)) for i in range(days + 1)]
     zones = list(site.zones.all())
-    records = Check.objects.filter(zone__site=site, observed__gte=first).values_list(
-        "observed", "zone_id", "plate", "region", "status"
+    records = (
+        Check.objects.filter(
+            zone__site=site,
+            observed__gte=boundaries[0],
+            observed__lt=boundaries[-1],
+            observed__lte=now,
+        )
+        .order_by("observed")
+        .values_list(
+            "observed",
+            "zone_id",
+            "plate",
+            "region",
+            "status",
+            "incident__voided",
+            "incident__due_review",
+            "incident__reviewed_at",
+        )
+        .iterator()
     )
+    current = next(records, None)
+    reviews = {}
+    for review in site.shift_reviews.filter(
+        shift_start__gte=boundaries[0], shift_start__lt=boundaries[-1]
+    ).only("shift_start", "outcome"):
+        reviews.setdefault(review.shift_start, review.get_outcome_display())
     rows = []
     for i in range(days):
-        start = first + timedelta(days=i)
-        end = start + timedelta(days=1)
-        items = [r for r in records if start.astimezone(UTC) <= r[0] < end.astimezone(UTC)]
-        seen = Counter(r[1] for r in items)
+        start, end = boundaries[i : i + 2]
+        limit = end.astimezone(UTC)
+        seen, vehicles = set(), set()
+        total = empty = incidents = escalations = reviewed = 0
+        while current and current[0] < limit:
+            _, zone, plate, region, status, voided, flagged, decision = current
+            seen.add(zone)
+            if plate:
+                vehicles.add((plate, region))
+                total += 1
+            empty += int(status == "empty")
+            if voided is False:
+                incidents += 1
+                escalations += int(flagged)
+                reviewed += int(flagged and decision is not None)
+            current = next(records, None)
+        day = first + timedelta(days=i)
         rows.append(
             {
+                "day": day,
                 "start": start,
-                "total": sum(bool(r[2]) for r in items),
-                "distinct": len({(r[2], r[3]) for r in items if r[2]}),
-                "empty": sum(r[4] == "empty" for r in items),
-                "visited": [z.name for z in zones if seen[z.pk]],
-                "unknown": [z.name for z in zones if z.active and not seen[z.pk]],
+                "end": end,
+                "ongoing": now < limit,
+                "before_launch": limit <= site.created,
+                "expected": day.weekday() in site.patrol_days
+                and site.created <= start.astimezone(UTC),
+                "total": total,
+                "distinct": len(vehicles),
+                "repeats": total - len(vehicles),
+                "empty": empty,
+                "incidents": incidents,
+                "escalations": escalations,
+                "reviewed": reviewed,
+                "visited": [z.name for z in zones if z.pk in seen],
+                "unknown": [z.name for z in zones if z.active and z.pk not in seen],
+                "review": reviews.get(start.astimezone(UTC), ""),
             }
         )
     return list(reversed(rows))

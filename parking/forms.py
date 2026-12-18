@@ -8,7 +8,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
-from .models import Incident, Membership, Zone
+from .models import Incident, Membership, ShiftReview, Zone
 from .services import normalize, sanitize_image
 
 TEMPLATES = {
@@ -134,6 +134,13 @@ class PolicyForm(forms.Form):
         choices=[(i, f"{i:02}:00") for i in range(24)],
         coerce=int,
         initial=18,
+    )
+    patrol_days = forms.TypedMultipleChoiceField(
+        label="Which patrol days should you compare?",
+        choices=list(enumerate(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])),
+        coerce=int,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
     )
     areas = forms.CharField(
         label="Parking areas",
@@ -367,3 +374,11 @@ class CheckForm(VehicleForm):
 class MemberForm(forms.Form):
     email = email_field()
     role = forms.ChoiceField(label="Role", choices=Membership.ROLES, initial="patrol")
+
+
+class ShiftReviewForm(forms.Form):
+    outcome = forms.ChoiceField(choices=ShiftReview.OUTCOMES, label="Review status")
+    note = forms.CharField(
+        label="Private manager note", max_length=800, widget=forms.Textarea(attrs={"rows": 3})
+    )
+    request_id = forms.UUIDField(initial=uuid.uuid4, widget=forms.HiddenInput())
