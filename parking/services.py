@@ -152,6 +152,25 @@ def peak(periods):
     return maximum
 
 
+def next_opening(site, home, hours, now=None):
+    """Earliest continuous household opening, including reservations still to come."""
+    now = (now or timezone.now()).astimezone(UTC)
+    changes = Counter()
+    for start, end in unexpired(site, now).filter(home=home).values_list("start", "end"):
+        changes[max(now, start)] += 1
+        changes[end] -= 1
+    candidate = now
+    count = 0
+    length = timedelta(hours=hours)
+    for instant, delta in sorted(changes.items()):
+        if count >= site.capacity:
+            candidate = instant
+        elif instant - candidate >= length:
+            break
+        count += delta
+    return candidate if now < candidate <= now + timedelta(days=365) else None
+
+
 def check_new_capacity(site, capacity):
     by_home = {}
     for home, start, end in unexpired(site).values_list("home_id", "start", "end"):

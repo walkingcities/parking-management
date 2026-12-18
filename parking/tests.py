@@ -34,6 +34,7 @@ from .services import (
     history_cutoff,
     home_hash,
     lookup,
+    next_opening,
     peak,
     record,
     register,
@@ -298,6 +299,52 @@ class ParkingTests(TestCase):
             self.assertIn("start", form.errors)
             dt = datetime(2024, 2, 29, 16, tzinfo=UTC)
             self.assertEqual(history_cutoff(self.site, dt), datetime(2023, 2, 28, 16, tzinfo=UTC))
+
+    def test_suggest_exact_boundary_or_skip_a_short_gap(self):
+        self.resident()
+        first = self.issue()
+        later = self.issue("TWO", start=first.end + timedelta(hours=3))
+        self.assertEqual(next_opening(self.site, self.home, 3), first.end)
+        self.assertEqual(next_opening(self.site, self.home, 4), later.end)
+        page = self.client.get(self.url("book"))
+        self.assertContains(page, "Start at the next opening")
+        offered = page.context["opening"]
+        self.assertEqual(offered, later.end)
+        self.client.post(self.url("book"), vehicle("THREE", opening=offered.isoformat()))
+        self.assertEqual(Permit.objects.get(plate="THREE").start, offered)
+        self.assertEqual(active(self.site).get(), first)
+
+    def test_opening_rechecked_when_another_device_books(self):
+        self.resident()
+        first = self.issue()
+        offer = self.client.get(self.url("book")).context["opening"]
+        self.issue("TAKEN", start=first.end)
+        response = self.client.post(self.url("book"), vehicle("THREE", opening=offer.isoformat()))
+        self.assertContains(response, "Availability changed")
+        self.assertFalse(Permit.objects.filter(plate="THREE").exists())
+
+    def test_unused_capacity_and_replay_after_cancellation(self):
+        self.site.capacity = 2
+        self.site.save()
+        data = vehicle()
+        first = register(self.home, data, generation=1)
+        self.assertIsNone(next_opening(self.site, self.home, 1))
+        first.ended = timezone.now()
+        first.save()
+        with self.assertRaises(ValidationError):
+            register(self.home, data, generation=1)
+
+    def test_link_and_stay_lengths_are_independent(self):
+        self.resident()
+        result = self.client.post(
+            self.url("invite_guest"), {"lifespan": 168, "hours": 4}, follow=True
+        )
+        self.assertContains(result, "Register by")
+        invite = GuestLink.objects.get()
+        self.assertGreater(invite.expires, timezone.now() + timedelta(hours=167))
+        self.assertEqual(invite.hours, 4)
+        self.client.post(self.url("invite_guest"), {"lifespan": 999, "hours": 4})
+        self.assertEqual(GuestLink.objects.count(), 1)
 
     def test_household_rotation_removes_sessions(self):
         self.resident()

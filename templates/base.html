@@ -17,10 +17,11 @@
   </a>
   <div class="tools">
     {% if request.user.is_authenticated %}
-      {% if is_manager %}<a class="button small quiet hide-mobile" href="{% url 'resident' site.slug %}">Resident view ↗</a>{% endif %}
+      {% if is_manager %}<button type="button" class="nav-toggle small quiet" aria-controls="property-nav" aria-expanded="false" hidden>Menu <span aria-hidden="true">☰</span></button><a class="button small quiet hide-mobile" href="{% url 'resident' site.slug %}">Resident view ↗</a>{% endif %}
       {% if site and not role %}<a class="button small quiet" href="{% url 'console' %}">Staff view</a>{% endif %}
       <details class="account"><summary aria-label="Staff account"><span class="avatar">{{ request.user.first_name|first|upper }}</span> <span class="hide-mobile">{{ request.user.first_name }}</span>⌄</summary>
         <div class="dropdown">
+        {% if is_manager %}<a href="{% url 'resident' site.slug %}">Resident view ↗</a>{% endif %}
         {% if not request.user.parking.demo_until %}<a href="{% url 'console' %}?all=1">My properties</a>
         <a href="{% url 'security' %}">Two-step sign-in</a>{% endif %}
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text">{% if request.user.parking.demo_until %}Exit demo{% else %}Sign out{% endif %}</button></form>
@@ -29,7 +30,7 @@
     {% elif route != 'login' and route != 'claim' %}<a class="button small quiet" href="{% url 'login' %}">Staff sign in <span>→</span></a>{% endif %}
   </div>
 </div>
-{% if role %}<nav aria-label="Property" class="tabs"><div class="container">
+{% if role %}<nav id="property-nav" aria-label="Property" class="tabs{% if is_manager %} manager-tabs{% endif %}"><div class="container">
 {% if is_manager %}<a href="{% url 'dashboard' site.slug %}" {% if route == 'dashboard' %}aria-current="page"{% endif %}>Overview</a>
 <a href="{% url 'homes' site.slug %}" {% if route == 'homes' or route == 'roster' or route == 'assist' or route == 'import_permits' %}aria-current="page"{% endif %}>Households</a>{% endif %}
 {% if role != 'board' %}<a href="{% url 'patrol' site.slug %}" {% if route == 'patrol' %}aria-current="page"{% endif %}>Patrol</a>{% endif %}

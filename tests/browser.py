@@ -45,10 +45,16 @@ def run(server, code):
             page.get_by_role("button", name=text).click()
 
         def link(text):
-            target = page.get_by_role("navigation", name="Property").get_by_role(
-                "link", name=text, exact=True
+            target = page.locator("#property-nav").get_by_role(
+                "link", name=text, exact=True, include_hidden=True
             )
-            (target if target.count() else page.get_by_role("link", name=text, exact=True)).click()
+            if target.count():
+                if not target.is_visible():
+                    page.get_by_role("button", name="Menu").click()
+                    no_overlap(page)
+                target.click()
+            else:
+                page.get_by_role("link", name=text, exact=True).click()
 
         def fill(name, value):
             page.locator(f'[name="{name}"]').first.fill(value)
@@ -145,6 +151,13 @@ def run(server, code):
         print(
             f"Clean mobile setup, CSV, launch kit, resident permit and staff check: {time.perf_counter() - started:.1f}s of automated browser time."
         )
+        resident.get_by_text("Schedule another vehicle").click()
+        resident.get_by_label("License plate").fill("Jun 124")
+        resident.get_by_label("Start at the next opening").check()
+        resident.get_by_label("I understand").check()
+        resident.get_by_role("button", name="Confirm permit").click()
+        expect(resident.get_by_text("Scheduled", exact=True)).to_be_visible()
+        expect(resident.get_by_text("Active", exact=True)).to_be_visible()
         press("Log check")
         fill("plate", "Miss999")
         press("Look up plate")

@@ -12,6 +12,11 @@
 {{ form.non_field_errors }}{{ form.request_id }}{{ form.request_id.errors }}
 {% include 'parts/field.html' with field=form.plate %}
 {% include 'parts/field.html' with field=form.region %}
+{% if opening %}
+<div class="subpanel" data-opening="{{ opening_hours }}">
+<label class="checkbox"><input type="checkbox" name="opening" value="{{ opening.isoformat }}" {% if request.POST.opening == opening.isoformat %}checked{% endif %}><span>Start at the next opening<br><b>{{ opening|when }}</b></span></label>
+<small>Earliest opening for {{ opening_hours|duration }} of parking. Leave “Start later” empty to use this time. Your existing permits stay in place.</small></div>
+{% endif %}
 {% if not previous %}{% include 'parts/field.html' with field=form.start %}{% endif %}
 {% include 'parts/field.html' with field=form.hours %}
 <div class="actions tight">{% for h in presets %}<button class="chip" data-hours="{{ h }}" type="button">{{ h|duration }}</button>{% endfor %}</div>

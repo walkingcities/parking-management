@@ -16,6 +16,7 @@ one("#fill-example")?.addEventListener("click", () => {
 });
 all("[data-hours]").forEach((button) => button.addEventListener("click", () => {
   one("#id_hours").value = button.dataset.hours;
+  one("#id_hours").dispatchEvent(new Event("input"));
   all("[data-hours]").forEach((option) => option.classList.toggle("selected", button === option));
 }));
 one("#id_hours")?.addEventListener("input", () => {
@@ -57,7 +58,39 @@ if (lookup) {
 window.addEventListener("pageshow", event => {
   if (event.persisted && lookup) location.replace(location.pathname);
 });
-one("a[aria-current]")?.scrollIntoView({block:"nearest",inline:"nearest"});
+const menu = one(".nav-toggle");
+const account = one("details.account");
+if (menu) {
+  const nav = one("#property-nav");
+  const toggleMenu = expanded => {
+    menu.setAttribute("aria-expanded", String(expanded));
+    nav.classList.toggle("open", expanded);
+    if (expanded && account) account.open = false;
+  };
+  menu.hidden = false;
+  nav.classList.add("collapsible");
+  menu.addEventListener("click", () => toggleMenu(!nav.classList.contains("open")));
+  document.addEventListener("click", event => {
+    if (!nav.contains(event.target) && !menu.contains(event.target)) toggleMenu(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && nav.classList.contains("open")) {
+      toggleMenu(false);
+      menu.focus();
+    }
+  });
+}
+if (account) {
+  document.addEventListener("click", event => {
+    if (!account.contains(event.target)) account.open = false;
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && account.open) {
+      account.open = false;
+      account.querySelector("summary").focus();
+    }
+  });
+}
 const zoneSelect = one("#id_zone");
 if (zoneSelect && one("[data-zone]")) {
   const changeZone = () => {
@@ -93,4 +126,17 @@ if (range) {
     labels.value = [source, ...added].filter(Boolean).join("\n");
     feedback.textContent = "Added " + added.length + " to the list. Preview it below.";
   });
+}
+
+const suggestion = one("[data-opening]");
+if (suggestion) {
+  const choice = suggestion.querySelector("input");
+  const start = one("#id_start");
+  const duration = one("#id_hours");
+  const updateSuggestion = () => {
+    suggestion.hidden = Boolean(start.value) || duration.value !== suggestion.dataset.opening;
+    if (suggestion.hidden) choice.checked = false;
+  };
+  [start, duration].forEach(field => field.addEventListener("input", updateSuggestion));
+  updateSuggestion();
 }

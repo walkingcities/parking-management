@@ -87,6 +87,7 @@ footer.container {display:flex;gap:14px;justify-content:space-between;flex-wrap:
 .dropdown {position:absolute;right:0;top:calc(100% + 12px);background:white;box-shadow:0 12px 36px #0f40321c;border:1px solid var(--line);border-radius:14px;padding:10px;min-width:210px;z-index:3}
 .dropdown a,.dropdown button {display:block;padding:10px;text-decoration:none;font-size:.95rem;width:100%;text-align:left;border-radius:8px}
 .dropdown a:hover,.dropdown button:hover {background:var(--shade)}
+.nav-toggle {display:none}
 .tabs .container {display:flex;gap:clamp(18px,3vw,38px);overflow-x:auto;scrollbar-width:thin}
 .tabs a {flex:none;font-weight:560;font-size:.93rem;text-decoration:none;padding:14px 0 13px;white-space:nowrap;color:var(--muted);border-bottom:3px solid transparent}
 .tabs a[aria-current],.tabs a:hover {border-color:var(--teal);color:var(--teal)}
@@ -250,6 +251,13 @@ thead th {font-size:.83rem;color:var(--muted);font-weight:600}
   input,select,textarea,label input:not([type=checkbox],[type=radio]) {font-size:16px}
   .field input[type=file] {font-size:.87rem}
   .tabs .container {width:100%;padding-inline:4.5%}
+}
+@media (max-width:870px) {
+  .nav-toggle {display:inline-flex}
+  .manager-tabs.collapsible:not(.open) {display:none}
+  .manager-tabs.collapsible .container {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding-block:6px 14px}
+  .manager-tabs.collapsible a {border:0;border-radius:10px;padding:12px 14px;white-space:normal}
+  .manager-tabs.collapsible a[aria-current],.manager-tabs.collapsible a:hover {background:var(--mint)}
 }
 @media print {
   @page {margin:13mm}

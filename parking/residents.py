@@ -18,6 +18,7 @@ from .services import (
     home_hash,
     limited,
     log,
+    next_opening,
     qr,
     refund_attempt,
     register,
@@ -45,7 +46,8 @@ def resident(request, slug):
             messages.error(
                 request, "Check the code on your welcome card or contact your property manager."
             )
-    permits = unexpired(site).filter(home=home) if home else []
+    now = timezone.now()
+    permits = list(unexpired(site, now).filter(home=home)) if home else []
     links = home.invites.filter(used=False, expires__gt=timezone.now()) if home else []
     return render(
         request,
@@ -53,6 +55,7 @@ def resident(request, slug):
         {
             "home": home,
             "permits": permits,
+            "full": sum(p.start <= now for p in permits) >= site.capacity,
             "invites": links,
             "zones": site.zones.filter(active=True),
         },
@@ -72,9 +75,17 @@ def booking(request, home, *, replace=None, invite=None, assisted=False):
     site = request.site
     maximum = min(site.guest_hours, invite.hours, site.max_hours) if invite else site.max_hours
     initial = {"region": site.region, "hours": min(maximum, 24)}
-    form = PermitForm(request.POST or None, maximum=maximum, switch=bool(replace), initial=initial)
+    data = request.POST.copy() if request.method == "POST" else None
+    form = PermitForm(data, maximum=maximum, switch=bool(replace), initial=initial)
     if request.method == "POST" and form.is_valid():
         try:
+            if not (invite or replace) and data.get("opening") and not data.get("start"):
+                offered = next_opening(site, home, form.cleaned_data["hours"])
+                if not offered or offered.isoformat() != data["opening"]:
+                    raise ValidationError(
+                        "Availability changed. Check your start time and try again."
+                    )
+                form.cleaned_data["start"] = offered
             permit = register(
                 home,
                 form.cleaned_data,
@@ -102,6 +113,12 @@ def booking(request, home, *, replace=None, invite=None, assisted=False):
                 else "Permit saved. Check the plate and times below.",
             )
             return redirect("resident", site.slug)
+    hours = form.cleaned_data.get("hours", initial["hours"]) if form.is_bound else initial["hours"]
+    opening = (
+        next_opening(site, home, hours)
+        if not (invite or replace) and 1 <= hours <= maximum
+        else None
+    )
     return render(
         request,
         "booking.html",
@@ -111,6 +128,8 @@ def booking(request, home, *, replace=None, invite=None, assisted=False):
             "guest": invite,
             "previous": replace,
             "maximum": maximum,
+            "opening": opening,
+            "opening_hours": hours,
             "assisted": assisted,
             "zones": site.zones.filter(active=True),
             "presets": [p for p in (2, 4, 8, 12, 24, 48, 72, 168, 720) if p <= maximum],
@@ -168,20 +187,37 @@ def invite_guest(request, slug):
         ):
             messages.error(request, "Choose a guest stay within this property’s limit.")
             return redirect("invite_guest", slug)
+        lifespan = request.POST.get("lifespan", "24")
+        if lifespan not in {"4", "12", "24", "48", "72", "168"}:
+            messages.error(request, "Choose how long the guest can use this link.")
+            return redirect("invite_guest", slug)
         link = home.invites.create(
             generation=home.generation,
             digest=digest("guest", token),
             hours=int(hours),
-            expires=timezone.now() + timedelta(hours=24),
+            expires=timezone.now() + timedelta(hours=int(lifespan)),
         )
         request.session["new_invite"] = [link.pk, token]
         return redirect("invite_guest", slug)
     new = request.session.pop("new_invite", None)
     url = None
-    if new and home.invites.filter(pk=new[0], used=False, expires__gt=timezone.now()).exists():
+    issued = (
+        home.invites.filter(pk=new[0], used=False, expires__gt=timezone.now()).first()
+        if new
+        else None
+    )
+    if issued:
         url = origin(request, "redeem", slug, new[1])
     return render(
-        request, "invite.html", {"link": url, "image": qr(url) if url else None, "home": home}
+        request,
+        "invite.html",
+        {
+            "link": url,
+            "image": qr(url) if url else None,
+            "home": home,
+            "issued": issued,
+            "full": active(request.site).filter(home=home).count() >= request.site.capacity,
+        },
     )
 
 

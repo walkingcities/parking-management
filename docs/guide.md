@@ -49,12 +49,14 @@ The dates illustrate the format. Use actual approved dates. Do not convert histo
 - [ ] The organization controls the host, domain, backups, recovery records and staff roster.
 - [ ] Two managers can log in independently with two-step sign-in. An officer can check a plate without seeing addresses or exporting records.
 - [ ] Scan a sign and register a test vehicle. Confirm the plate, region and local time on a second device. Try a conflict and a switch. End the test permit.
-- [ ] Test guest access in a separate browser. A guest link expires after 24 hours and allows one registration. Stay duration is a separate limit. Occupied household capacity still applies.
+- [ ] Test guest access in a separate browser. A guest link expires after 24 hours by default, configurable from four hours to seven days, and allows one registration. Stay duration is a separate limit. Occupied household capacity still applies.
 - [ ] Confirm the limits with the authorized property team, including rules for deliveries, accommodations, fire access and special areas. Agree on contract coverage and who handles exceptions.
 - [ ] Test a backup restore. Agree on a retention period for checks, photos, incidents and exports. Set a review date for that policy.
 - [ ] If replacing an incumbent, compare against it read-only first. Reconcile all active and future permissions and prior incidents before switching. Use one authoritative source at a time. Keep the old process available for rollback.
 
 ## Day-to-day help
+
+**All permits in use.** Choose **Switch vehicle** to replace an active permit now. Choose **Schedule another vehicle** to keep current coverage. The app offers the next continuous household opening for the displayed length of stay, including any future reservations. Confirm the exact start on the form. If availability changes before confirmation, review the new time and try again.
 
 **No smartphone.** A manager verifies the caller and chooses **Households → Register on behalf of home**. Share the exact start and end time with the caller.
 

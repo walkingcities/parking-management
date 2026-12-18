@@ -17,7 +17,8 @@
 </div></article>
 {% empty %}<p>No active or upcoming permits. Add your vehicle or send a guest a private invitation.</p>{% endfor %}
 <div class="stack space-bottom">
-<a class="button" href="{% url 'book' site.slug %}">Register a vehicle →</a>
+{% if full %}<small>All permits are in use. Switch a vehicle now or find the next opening.</small>{% endif %}
+<a class="button" href="{% url 'book' site.slug %}">{% if full %}Schedule another vehicle{% else %}Register a vehicle{% endif %} →</a>
 <a class="button outline" href="{% url 'invite_guest' site.slug %}">Invite a guest</a>
 </div>
 {% if invites %}<div class="panel"><h2>Guest invitations</h2>
